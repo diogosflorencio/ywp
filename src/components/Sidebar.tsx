@@ -20,7 +20,7 @@ export default function Sidebar() {
   const path = usePathname();
   return (
     <aside className="side">
-      <Link href="/" className="logo">YW<span>P</span></Link>
+      <Link href="/" className="logo">YWP</Link>
       <nav aria-label="Painel">
         {groups.map((g) => (
           <div key={g.titulo}>

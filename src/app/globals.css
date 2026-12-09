@@ -63,7 +63,6 @@ p { margin: 0; }
 .hero .lead, .hero .eyebrow, .hero .nav-links a, .scroll-hint { color: #c4cdc8; }
 .nav { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
 .logo { font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: -0.04em; text-decoration: none; }
-.logo span { color: var(--accent); }
 .nav-links { display: flex; align-items: center; gap: 22px; font-size: 15px; }
 .nav-links a { text-decoration: none; color: var(--text-muted); }
 .nav-links a:hover { color: var(--text); }
@@ -195,7 +194,6 @@ table.t tr:last-child td { border-bottom: 0; }
 .sf-social a { color: rgba(255,255,255,0.85); display: inline-flex; }
 .sf-social a:hover, .sf-link:hover { color: #fff; }
 .sf-right { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-.sf-brand span { color: var(--accent); }
 .sf-brand { font-family: var(--font-display); font-weight: 800; line-height: 1; font-size: clamp(3.5rem, 12vw, 5.5rem); letter-spacing: -0.04em; color: rgba(255,255,255,0.95); margin: 0; }
 .sf-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: flex-end; font-size: 14px; }
 .sf-nav a, .sf-nav span { color: rgba(255,255,255,0.85); text-decoration: none; }
@@ -212,8 +210,7 @@ table.t tr:last-child td { border-bottom: 0; }
 /* ---------- logo que se abre ---------- */
 .logo2 { display: inline-flex; align-items: baseline; font-family: var(--font-display); font-weight: 800; letter-spacing: -0.04em; text-decoration: none; color: var(--text); line-height: 1; padding: 6px 0; }
 .logo2 .lg { display: inline-flex; align-items: baseline; transition: color .3s; }
-.logo2 .lg-x { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .55s cubic-bezier(.22,1,.36,1), opacity .35s .1s; }
-.logo2 .lg-p { color: var(--accent); }
+.logo2 .lg-x { color: var(--text); display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .55s cubic-bezier(.22,1,.36,1), opacity .35s .1s; }
 .logo2:hover .lg-x, .logo2:focus-visible .lg-x { max-width: 3.2em; opacity: 1; }
 .logo2:hover .lg-y, .logo2:focus-visible .lg-y { color: #ffb454; }
 .logo2:hover .lg-w, .logo2:focus-visible .lg-w { color: #ff7a8a; }

@@ -7,7 +7,7 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <div className="login-box card">
-        <Link href="/" className="logo">YW<span>P</span></Link>
+        <Link href="/" className="logo">YWP</Link>
         <h1 style={{ fontSize: 22, margin: "18px 0 18px" }}>Acesso interno</h1>
         <div className="field">
           <label htmlFor="email">E-mail</label>
