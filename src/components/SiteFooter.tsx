@@ -87,7 +87,7 @@ export default function SiteFooter() {
                   Tecnologia que fica no ar,<br /> do código ao suporte
                 </h3>
                 <p className="sf-text" data-i>
-                  Sistemas SaaS criados e operados pela YWP.
+                  Sistemas criados e operados pela YWP.
                 </p>
                 <div className="sf-actions" data-i>
                   <a className="sf-btn" href={`mailto:${empresa.email}`}>Falar com a YWP</a>

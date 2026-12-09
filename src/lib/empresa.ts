@@ -10,7 +10,7 @@ export const empresa = {
   cnpj: "a definir",
   endereco: "a definir",
   descricao:
-    "A YWP é uma empresa de tecnologia que cria e opera sistemas SaaS. Cuidamos de produto, infraestrutura e suporte, do primeiro commit ao milésimo usuário.",
+    "A YWP é uma empresa de tecnologia que cria e opera sistemas online. Cuidamos de produto, infraestrutura e suporte, do primeiro commit ao milésimo usuário.",
 };
 
 export type Status = "no-ar" | "desenvolvimento";
@@ -69,7 +69,7 @@ export const sistemas: Sistema[] = [
     categoria: "Catálogo e vendas",
     resumo: "Catálogo online que vira vitrine: pedido pelo WhatsApp ou checkout com Mercado Pago, sem taxa por venda.",
     descricao:
-      "SaaS para criar e compartilhar catálogos de produtos. O vendedor monta a loja em minutos, escolhe um modelo visual e divulga por link ou QR Code. O cliente monta o pedido sozinho e finaliza pelo WhatsApp, com mensagem pronta, ou pelo checkout online. A cobrança é só a assinatura, sem comissão sobre as vendas.",
+      "Plataforma para criar e compartilhar catálogos de produtos. O vendedor monta a loja em minutos, escolhe um modelo visual e divulga por link ou QR Code. O cliente monta o pedido sozinho e finaliza pelo WhatsApp, com mensagem pronta, ou pelo checkout online. A cobrança é só a assinatura, sem comissão sobre as vendas.",
     status: "no-ar",
     site: "https://catallogo.com.br",
     numeros: [

@@ -27,9 +27,9 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
 
   // base: cinza quente com leve escurecimento na borda
   const base = g.createRadialGradient(R * 0.85, R * 0.8, R * 0.1, R, R, R);
-  base.addColorStop(0, "#b9c6c2");
-  base.addColorStop(0.7, "#8fa09b");
-  base.addColorStop(1, "#6d7f7a");
+  base.addColorStop(0, "#e4ece9");
+  base.addColorStop(0.7, "#bccbc6");
+  base.addColorStop(1, "#93a6a0");
   g.fillStyle = base; g.fillRect(0, 0, size, size);
 
   // mares (regiões escuras e suaves)
@@ -83,14 +83,14 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
   const shade = g.createLinearGradient(0, 0, size, 0);
   shade.addColorStop(0, "rgba(6,10,12,0)");
   shade.addColorStop(0.45, "rgba(6,10,12,0)");
-  shade.addColorStop(0.8, "rgba(6,10,12,0.5)");
-  shade.addColorStop(1, "rgba(6,10,12,0.86)");
+  shade.addColorStop(0.8, "rgba(6,10,12,0.32)");
+  shade.addColorStop(1, "rgba(6,10,12,0.62)");
   g.fillStyle = shade; g.fillRect(0, 0, size, size);
 
   // escurecimento de limbo (bordas)
   const limb = g.createRadialGradient(R, R, R * 0.72, R, R, R);
   limb.addColorStop(0, "rgba(0,0,0,0)");
-  limb.addColorStop(1, "rgba(0,0,0,0.38)");
+  limb.addColorStop(1, "rgba(0,0,0,0.22)");
   g.fillStyle = limb; g.fillRect(0, 0, size, size);
 
   g.restore();
@@ -152,7 +152,7 @@ export default function Sky() {
 
       // disco com relevo
       ctx.save();
-      ctx.globalAlpha = 0.62;
+      ctx.globalAlpha = 0.9;
       ctx.filter = "blur(0.8px)";
       ctx.drawImage(moon, cx - r, cy - r, r * 2, r * 2);
       ctx.restore();

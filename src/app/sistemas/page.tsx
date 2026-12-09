@@ -6,7 +6,7 @@ import { sistemas, statusLabel } from "@/lib/empresa";
 
 export const metadata: Metadata = {
   title: "Sistemas",
-  description: "Os sistemas SaaS da YWP: o que cada um faz, como funciona e em que fase está.",
+  description: "Os sistemas da YWP: o que cada um faz, como funciona e em que fase está.",
   alternates: { canonical: "/sistemas/" },
 };
 

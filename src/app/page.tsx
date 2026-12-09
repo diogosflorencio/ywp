@@ -39,7 +39,7 @@ export default function Home() {
           </div>
           <div className="hero-inner">
             <p className="eyebrow">YourWebPlace</p>
-            <h1>Software feito para ficar no ar.</h1>
+            <h1>Sistemas que não saem do ar.</h1>
             <p className="lead">{empresa.descricao}</p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#empresa">Conhecer a YWP</a>
@@ -57,7 +57,7 @@ export default function Home() {
               A YWP existe para construir produtos digitais que funcionam de verdade, todos os dias, para qualquer tipo de usuário.
             </p>
             <dl className="facts">
-              <div><dt>O que somos</dt><dd>Uma empresa de tecnologia focada em SaaS.</dd></div>
+              <div><dt>O que somos</dt><dd>Uma empresa de tecnologia que cria e opera seus próprios sistemas.</dd></div>
               <div><dt>Como trabalhamos</dt><dd>Poucos produtos, bem acabados, sobre uma base comum.</dd></div>
               <div><dt>Para quem</dt><dd>Quem precisa de uma ferramenta confiável, de qualquer porte.</dd></div>
             </dl>
