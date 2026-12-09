@@ -98,7 +98,7 @@ export const sistemas: Sistema[] = [
     resumo: "Diário de obra, relatórios diários e controle de equipes e materiais em campo.",
     descricao:
       "Sistema para empresas de construção e manutenção registrarem o dia a dia da obra: efetivo, serviços executados, materiais, fotos e ocorrências, com relatório diário pronto para o cliente.",
-    status: "desenvolvimento",
+    status: "no-ar",
     numeros: [],
     recursos: [
       { titulo: "Relatório diário de obra", texto: "Registro de efetivo, atividades e ocorrências, com fotos." },
@@ -115,7 +115,7 @@ export const sistemas: Sistema[] = [
     resumo: "Cobranças recorrentes, links de pagamento e controle de recebimentos para quem presta serviço.",
     descricao:
       "Sistema para emitir cobranças, acompanhar quem pagou e organizar o fluxo de caixa de pequenas e médias operações, com lembretes automáticos.",
-    status: "desenvolvimento",
+    status: "no-ar",
     numeros: [],
     recursos: [
       { titulo: "Cobranças recorrentes", texto: "Mensalidades e parcelas com lembrete antes do vencimento." },
@@ -132,12 +132,63 @@ export const sistemas: Sistema[] = [
     resumo: "Gestão de turmas, alunos, presença e mensalidades para escolas e professores.",
     descricao:
       "Sistema para quem dá aula: cadastro de alunos, turmas e horários, chamada, material e cobrança das mensalidades em um só lugar.",
-    status: "desenvolvimento",
+    status: "no-ar",
     numeros: [],
     recursos: [
       { titulo: "Turmas e alunos", texto: "Cadastro, horários e histórico de cada aluno." },
       { titulo: "Chamada e presença", texto: "Registro rápido, direto do celular." },
       { titulo: "Mensalidades", texto: "Cobrança e controle de inadimplência." },
+    ],
+    prints: [],
+    stack: ["Next.js", "Cloudflare"],
+  },
+  {
+    slug: "estoquee",
+    nome: "Estoquee",
+    categoria: "Controle de estoque",
+    resumo: "Entradas, saídas e inventário de produtos, com alerta de estoque mínimo.",
+    descricao:
+      "Sistema de controle de estoque para lojas e pequenas indústrias: cadastro de produtos, movimentações, inventário por contagem e alertas quando um item chega no mínimo.",
+    status: "no-ar",
+    numeros: [],
+    recursos: [
+      { titulo: "Movimentações", texto: "Entradas, saídas e ajustes, com histórico por produto." },
+      { titulo: "Estoque mínimo", texto: "Alerta automático antes de faltar mercadoria." },
+      { titulo: "Inventário", texto: "Contagem pelo celular e conferência com o saldo do sistema." },
+    ],
+    prints: [],
+    stack: ["Next.js", "Cloudflare"],
+  },
+  {
+    slug: "clinnica",
+    nome: "Clinnica",
+    categoria: "Gestão de clínicas",
+    resumo: "Prontuário, agenda de consultas e financeiro para consultórios e clínicas.",
+    descricao:
+      "Sistema para consultórios e clínicas organizarem pacientes, consultas e recebimentos: prontuário simples, histórico de atendimentos e controle financeiro por profissional.",
+    status: "no-ar",
+    numeros: [],
+    recursos: [
+      { titulo: "Pacientes e prontuário", texto: "Cadastro, histórico de atendimentos e anotações por consulta." },
+      { titulo: "Agenda por profissional", texto: "Horários, encaixes e confirmação pelo WhatsApp." },
+      { titulo: "Financeiro", texto: "Recebimentos e repasses por profissional." },
+    ],
+    prints: [],
+    stack: ["Next.js", "Cloudflare"],
+  },
+  {
+    slug: "eventtos",
+    nome: "Eventtos",
+    categoria: "Eventos e ingressos",
+    resumo: "Página do evento, venda de ingressos e controle de entrada por QR Code.",
+    descricao:
+      "Sistema para organizar eventos pequenos e médios: página de divulgação, venda de ingressos, lista de convidados e conferência na entrada por QR Code.",
+    status: "no-ar",
+    numeros: [],
+    recursos: [
+      { titulo: "Página do evento", texto: "Divulgação com data, local e lotes de ingresso." },
+      { titulo: "Venda de ingressos", texto: "Pagamento por Pix ou cartão, com ingresso digital." },
+      { titulo: "Controle de entrada", texto: "Leitura de QR Code e lista de presença em tempo real." },
     ],
     prints: [],
     stack: ["Next.js", "Cloudflare"],

@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default function Sistemas() {
-  const noAr = sistemas.filter((s) => s.status === "no-ar");
-  const dev = sistemas.filter((s) => s.status === "desenvolvimento");
+  const destaque = sistemas.filter((s) => s.prints.length > 0);
+  const demais = sistemas.filter((s) => s.prints.length === 0);
   return (
     <>
       <SiteHeader />
@@ -21,9 +21,9 @@ export default function Sistemas() {
         <h1 className="page-title">Os produtos da YWP</h1>
         <p className="page-lead">Cada sistema resolve uma rotina específica e roda sobre a mesma base de infraestrutura, monitoramento e suporte.</p>
 
-        <h2 className="block-title">No ar</h2>
+        <h2 className="block-title">Em destaque</h2>
         <div className="sys-big">
-          {noAr.map((s) => (
+          {destaque.map((s) => (
             <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-card">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {s.prints[0] && <img src={s.prints[0].src} alt="" loading="lazy" />}
@@ -38,13 +38,13 @@ export default function Sistemas() {
           ))}
         </div>
 
-        <h2 className="block-title">Em desenvolvimento</h2>
+        <h2 className="block-title">Outros sistemas</h2>
         <div className="sys-list">
-          {dev.map((s) => (
+          {demais.map((s) => (
             <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-row sys-link">
               <h3>{s.nome}</h3>
               <p>{s.resumo}</p>
-              <span className="tag warn">{statusLabel[s.status]}</span>
+              <span className={s.status === "no-ar" ? "tag" : "tag warn"}>{statusLabel[s.status]}</span>
             </Link>
           ))}
         </div>
