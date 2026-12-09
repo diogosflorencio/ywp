@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Sky from "@/components/Sky";
 import ThemeToggle from "@/components/ThemeToggle";
+import SiteFooter from "@/components/SiteFooter";
 import { empresa, sistemas } from "@/lib/empresa";
 
 const jsonLd = {
@@ -92,48 +93,9 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="cta-band">
-          <div className="container row">
-            <h2 style={{ maxWidth: "20ch" }}>Quer conversar com a YWP?</h2>
-            <a className="btn btn-primary" href={`mailto:${empresa.email}`}>{empresa.email}</a>
-          </div>
-        </section>
       </main>
 
-      <footer className="footer" id="contato">
-        <div className="container">
-          <div className="footer-grid">
-            <div>
-              <Link href="/" className="logo">YW<span>P</span></Link>
-              <p style={{ marginTop: 12, color: "var(--text-muted)", maxWidth: "34ch", fontSize: 15 }}>
-                {empresa.nomeCompleto}. Empresa de tecnologia, sistemas SaaS.
-              </p>
-            </div>
-            <div>
-              <h4>Sistemas</h4>
-              <ul>{sistemas.map((s) => <li key={s.slug}>{s.nome}</li>)}</ul>
-            </div>
-            <div>
-              <h4>Contato</h4>
-              <ul>
-                <li><a href={`mailto:${empresa.email}`}>{empresa.email}</a></li>
-                <li><a href={`mailto:${empresa.suporte}`}>{empresa.suporte}</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4>Empresa</h4>
-              <ul>
-                <li>CNPJ: {empresa.cnpj}</li>
-                <li>Endereço: {empresa.endereco}</li>
-              </ul>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} YWP. Todos os direitos reservados.</span>
-            <Link href="/painel/">Acesso interno</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

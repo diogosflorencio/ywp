@@ -1,0 +1,128 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+import { empresa, sistemas } from "@/lib/empresa";
+
+const SOCIAL = [
+  {
+    href: "https://www.facebook.com/ywpoficial",
+    label: "Facebook",
+    d: "M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z",
+  },
+  {
+    href: "https://www.instagram.com/ywpoficial",
+    label: "Instagram",
+    d: "M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  },
+  {
+    href: "https://www.youtube.com/@ywpoficial",
+    label: "YouTube",
+    d: "M21.6 7.2a2.5 2.5 0 0 0-1.75-1.77C18.3 5 12 5 12 5s-6.3 0-7.85.43A2.5 2.5 0 0 0 2.4 7.2C2 8.76 2 12 2 12s0 3.24.4 4.8a2.5 2.5 0 0 0 1.75 1.77C5.7 19 12 19 12 19s6.3 0 7.85-.43a2.5 2.5 0 0 0 1.75-1.77c.4-1.56.4-4.8.4-4.8s0-3.24-.4-4.8zM10 15V9l5.2 3L10 15z",
+  },
+  {
+    href: "https://www.linkedin.com/company/ywpoficial",
+    label: "LinkedIn",
+    d: "M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.5H3zM10 9.75h3.8v1.6h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1v5.85h-4v-5.2c0-1.24-.02-2.84-1.73-2.84-1.73 0-2 1.35-2 2.75v5.29h-4z",
+  },
+];
+
+// Rodapé no mesmo desenho do Agenndo e do Catallogo: imagem em tela cheia,
+// zoom suave no scroll, véu escuro e texto que entra ao aparecer.
+export default function SiteFooter() {
+  const rootRef = useRef<HTMLElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current!, media = mediaRef.current!, veil = veilRef.current!, copy = copyRef.current!;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { veil.style.opacity = "1"; copy.classList.add("in"); return; }
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = root.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const p = Math.min(1, Math.max(0, (vh - r.top) / (r.height + vh * 0.15)));
+      media.style.transform = `scale(${1.16 - 0.16 * p})`;
+      veil.style.opacity = String(0.2 + 0.8 * Math.min(1, p / 0.55));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) { copy.classList.add("in"); io.disconnect(); } },
+      { threshold: 0.3 }
+    );
+    io.observe(root);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      io.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const year = new Date().getFullYear();
+
+  return (
+    <footer ref={rootRef} id="contato" className="sf">
+      <div className="sf-stage">
+        <div ref={mediaRef} className="sf-media">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/footer/footer_pc.webp" alt="" loading="lazy" aria-hidden="true" />
+        </div>
+        <div ref={veilRef} className="sf-veil" aria-hidden="true" />
+
+        <div className="sf-content">
+          <div ref={copyRef} className="sf-copy container">
+            <div className="sf-top">
+              <div className="sf-left">
+                <p className="sf-eyebrow" data-i>YWP · Your Webplace</p>
+                <h3 className="sf-title" data-i>
+                  Tecnologia que fica no ar,<br /> do código ao suporte
+                </h3>
+                <p className="sf-text" data-i>
+                  Sistemas SaaS criados e operados pela YWP.
+                </p>
+                <div className="sf-actions" data-i>
+                  <a className="sf-btn" href={`mailto:${empresa.email}`}>Falar com a YWP</a>
+                  <a className="sf-link" href="#sistemas">Ver sistemas</a>
+                </div>
+                <div className="sf-social" data-i>
+                  {SOCIAL.map((s) => (
+                    <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={s.d} /></svg>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sf-right">
+                <p className="sf-brand">YWP</p>
+                <nav className="sf-nav" aria-label="Rodapé" data-i>
+                  {sistemas.map((s) => <span key={s.slug}>{s.nome}</span>)}
+                  <a href={`mailto:${empresa.suporte}`}>Suporte</a>
+                  <a href={`mailto:${empresa.email}`}>Contato</a>
+                  <Link href="/painel/">Acesso interno</Link>
+                </nav>
+                <p className="sf-meta" data-i>
+                  CNPJ: {empresa.cnpj}<br />
+                  Endereço: {empresa.endereco}
+                </p>
+              </div>
+            </div>
+
+            <div className="sf-bottom" data-i>
+              <p>© 2024-{year} YWP (Your Webplace). Todos os direitos reservados.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
