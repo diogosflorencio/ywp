@@ -27,9 +27,9 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
 
   // base: cinza quente com leve escurecimento na borda
   const base = g.createRadialGradient(R * 0.85, R * 0.8, R * 0.1, R, R, R);
-  base.addColorStop(0, "#f3f1ea");
-  base.addColorStop(0.7, "#d6d3ca");
-  base.addColorStop(1, "#aaa89f");
+  base.addColorStop(0, "#b9c6c2");
+  base.addColorStop(0.7, "#8fa09b");
+  base.addColorStop(1, "#6d7f7a");
   g.fillStyle = base; g.fillRect(0, 0, size, size);
 
   // mares (regiões escuras e suaves)
@@ -142,28 +142,20 @@ export default function Sky() {
       const breathe = reduce ? 1 : 0.94 + 0.06 * Math.sin(t * 0.6);
 
       // halo largo e suave
-      const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 7);
-      halo.addColorStop(0, `rgba(214,238,232,${0.30 * breathe})`);
-      halo.addColorStop(0.25, `rgba(190,226,218,${0.11 * breathe})`);
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 6);
+      halo.addColorStop(0, `rgba(160,205,196,${0.13 * breathe})`);
+      halo.addColorStop(0.25, `rgba(140,190,180,${0.045 * breathe})`);
       halo.addColorStop(1, "rgba(190,226,218,0)");
       ctx.globalAlpha = 1; ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 7, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r * 6, 0, 6.2832); ctx.fill();
 
-      // anel de halo (refração em cristais de gelo)
-      ctx.strokeStyle = "rgba(200,232,226,0.028)"; ctx.lineWidth = r * 0.5;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 3.9, 0, 6.2832); ctx.stroke();
-      ctx.strokeStyle = "rgba(200,232,226,0.014)"; ctx.lineWidth = r * 0.25;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 4.6, 0, 6.2832); ctx.stroke();
-
-      // brilho imediato ao redor do disco
-      const near = ctx.createRadialGradient(cx, cy, r * 0.98, cx, cy, r * 1.7);
-      near.addColorStop(0, `rgba(240,250,246,${0.55 * breathe})`);
-      near.addColorStop(1, "rgba(240,250,246,0)");
-      ctx.fillStyle = near;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 1.7, 0, 6.2832); ctx.fill();
 
       // disco com relevo
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      ctx.filter = "blur(0.8px)";
       ctx.drawImage(moon, cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
 
       // luz secundária (earthshine) no lado escuro
       const es = ctx.createRadialGradient(cx + r * 0.45, cy, 0, cx + r * 0.45, cy, r * 1.1);
