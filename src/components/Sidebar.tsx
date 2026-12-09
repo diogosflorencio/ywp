@@ -13,7 +13,7 @@ const groups = [
       { href: "/operacoes/impostos/", nome: "Impostos" },
     ],
   },
-  { titulo: "Empresa", itens: [{ href: "/operacoes/empresa/", nome: "Dados da empresa" }] },
+  { titulo: "Empresa", itens: [{ href: "/operacoes/empresa/", nome: "A empresa" }] },
 ];
 
 export default function Sidebar() {

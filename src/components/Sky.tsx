@@ -27,9 +27,9 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
 
   // base: quase branca, com leve sombra na borda
   const base = g.createRadialGradient(R * 0.85, R * 0.8, R * 0.1, R, R, R);
-  base.addColorStop(0, "#ffffff");
-  base.addColorStop(0.7, "#f4f6f8");
-  base.addColorStop(1, "#dde3ea");
+  base.addColorStop(0, "#f4f5f7");
+  base.addColorStop(0.7, "#dfe3e9");
+  base.addColorStop(1, "#bfc7d2");
   g.fillStyle = base; g.fillRect(0, 0, size, size);
 
   // mares (regiões escuras e suaves)
@@ -40,8 +40,8 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
   g.filter = `blur(${Math.max(2, R * 0.05)}px)`;
   for (const [x, y, rx, a] of maria) {
     const gr = g.createRadialGradient(R + x * R, R + y * R, 0, R + x * R, R + y * R, rx * R);
-    gr.addColorStop(0, `rgba(150,158,170,${a})`);
-    gr.addColorStop(1, "rgba(150,158,170,0)");
+    gr.addColorStop(0, `rgba(120,128,142,${a})`);
+    gr.addColorStop(1, "rgba(120,128,142,0)");
     g.fillStyle = gr; g.fillRect(0, 0, size, size);
   }
   g.filter = "none";
@@ -143,25 +143,25 @@ export default function Sky() {
 
       // halo largo: luz branca que se espalha pelo céu
       const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 7);
-      halo.addColorStop(0, `rgba(235,243,255,${0.34 * breathe})`);
-      halo.addColorStop(0.12, `rgba(220,234,255,${0.17 * breathe})`);
-      halo.addColorStop(0.4, `rgba(200,220,245,${0.06 * breathe})`);
+      halo.addColorStop(0, `rgba(235,243,255,${0.19 * breathe})`);
+      halo.addColorStop(0.12, `rgba(220,234,255,${0.09 * breathe})`);
+      halo.addColorStop(0.4, `rgba(200,220,245,${0.032 * breathe})`);
       halo.addColorStop(1, "rgba(200,220,245,0)");
       ctx.globalAlpha = 1; ctx.fillStyle = halo;
       ctx.beginPath(); ctx.arc(cx, cy, r * 7, 0, 6.2832); ctx.fill();
 
       // brilho intenso colado na borda
       const glow = ctx.createRadialGradient(cx, cy, r * 0.95, cx, cy, r * 1.8);
-      glow.addColorStop(0, `rgba(255,255,255,${0.55 * breathe})`);
-      glow.addColorStop(0.35, `rgba(245,249,255,${0.2 * breathe})`);
+      glow.addColorStop(0, `rgba(255,255,255,${0.28 * breathe})`);
+      glow.addColorStop(0.35, `rgba(245,249,255,${0.1 * breathe})`);
       glow.addColorStop(1, "rgba(245,249,255,0)");
       ctx.fillStyle = glow;
       ctx.beginPath(); ctx.arc(cx, cy, r * 1.8, 0, 6.2832); ctx.fill();
 
       // disco com relevo
       ctx.save();
-      ctx.shadowColor = "rgba(255,255,255,0.9)";
-      ctx.shadowBlur = r * 0.6;
+      ctx.shadowColor = "rgba(255,255,255,0.45)";
+      ctx.shadowBlur = r * 0.45;
       ctx.drawImage(moon, cx - r, cy - r, r * 2, r * 2);
       ctx.restore();
     };
@@ -200,7 +200,7 @@ export default function Sky() {
         const py = s.y * h - my * (4 + s.z * 22);
         const tw = 0.65 + 0.35 * Math.sin(t * s.sp + s.ph);
         ctx.globalAlpha = (0.35 + s.z * 0.65) * tw;
-        ctx.fillStyle = s.warm > 0.8 ? "#ffe9c9" : s.warm < 0.2 ? "#cfeee8" : "#ffffff";
+        ctx.fillStyle = s.warm > 0.8 ? "#ffe9c9" : s.warm < 0.2 ? "#cfeee8" : "#f4f5f7";
         ctx.beginPath(); ctx.arc(px, py, s.r, 0, 6.2832); ctx.fill();
         if (s.r > 1.35) {
           ctx.globalAlpha *= 0.35;

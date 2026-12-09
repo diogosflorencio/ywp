@@ -1,4 +1,4 @@
-import { BarChart, RankBars } from "@/components/Charts";
+import { Donut, LineChart, StackedBars } from "@/components/Charts";
 import { brl } from "@/lib/format";
 import { meses, produtos, receitaTotal } from "@/lib/operacao";
 
@@ -21,8 +21,13 @@ export default function Faturamento() {
       </div>
 
       <div className="grid-2">
-        <div className="card"><h3>Receita total por mês</h3><BarChart data={receitaTotal} labels={meses} /></div>
-        <div className="card"><h3>Acumulado por sistema</h3><RankBars format={brl} items={produtos.map((p) => ({ nome: p.nome, valor: soma(p.receita) }))} /></div>
+        <div className="card"><h3>Receita por mês e por produto</h3><StackedBars labels={meses} series={produtos.map((p) => ({ nome: p.nome, cor: p.cor, data: p.receita }))} /></div>
+        <div className="card"><h3>Participação em 6 meses</h3><Donut centro="em 6 meses" parts={produtos.map((p) => ({ nome: p.nome, valor: soma(p.receita), cor: p.cor }))} /></div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 14 }}>
+        <h3>Os dois principais, lado a lado</h3>
+        <LineChart labels={meses} series={produtos.slice(0, 2).map((p) => ({ nome: p.nome, cor: p.cor, data: p.receita }))} />
       </div>
 
       <div className="card table-wrap">

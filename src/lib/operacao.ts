@@ -3,14 +3,14 @@
 export const meses = ["Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 export const produtos = [
-  { nome: "Catallogo", receita: [800, 1200, 1700, 2200, 2700, 3200], assinantes: 41, uptime: 99.95 },
-  { nome: "Agenndo", receita: [400, 700, 900, 1200, 1600, 2000], assinantes: 23, uptime: 99.98 },
-  { nome: "Obrando", receita: [0, 0, 180, 270, 360, 450], assinantes: 5, uptime: 99.9 },
-  { nome: "Pagga", receita: [0, 0, 0, 120, 200, 280], assinantes: 4, uptime: 99.87 },
-  { nome: "Turmma", receita: [0, 0, 0, 0, 90, 150], assinantes: 3, uptime: 99.92 },
-  { nome: "Estoquee", receita: [0, 0, 0, 0, 60, 120], assinantes: 2, uptime: 99.9 },
-  { nome: "Clinnica", receita: [0, 0, 0, 0, 0, 90], assinantes: 1, uptime: 99.96 },
-  { nome: "Eventtos", receita: [0, 0, 0, 0, 0, 60], assinantes: 1, uptime: 99.82 },
+  { nome: "Catallogo", cor: "#b49cff", receita: [800, 1200, 1700, 2200, 2700, 3200], assinantes: 41, uptime: 99.95 },
+  { nome: "Agenndo", cor: "#5fc9ff", receita: [400, 700, 900, 1200, 1600, 2000], assinantes: 23, uptime: 99.98 },
+  { nome: "Obrando", cor: "#ffb454", receita: [0, 0, 180, 270, 360, 450], assinantes: 5, uptime: 99.9 },
+  { nome: "Pagga", cor: "#ff7a8a", receita: [0, 0, 0, 120, 200, 280], assinantes: 4, uptime: 99.87 },
+  { nome: "Turmma", cor: "#6fe3b2", receita: [0, 0, 0, 0, 90, 150], assinantes: 3, uptime: 99.92 },
+  { nome: "Estoquee", cor: "#f59ad0", receita: [0, 0, 0, 0, 60, 120], assinantes: 2, uptime: 99.9 },
+  { nome: "Clinnica", cor: "#e6e08a", receita: [0, 0, 0, 0, 0, 90], assinantes: 1, uptime: 99.96 },
+  { nome: "Eventtos", cor: "#a8b0c0", receita: [0, 0, 0, 0, 0, 60], assinantes: 1, uptime: 99.82 },
 ];
 
 export const custos = [
@@ -31,7 +31,7 @@ export const custoMensal = custos.reduce((a, c) => a + mensal(c), 0);
 export const custoHistorico = [0.7, 0.76, 0.82, 0.9, 0.95, 1].map((f) => Math.round(custoMensal * f));
 export const assinantes = produtos.reduce((a, p) => a + p.assinantes, 0);
 
-const cores = ["var(--accent)", "var(--warn)", "var(--c3)", "var(--c4)"];
+const cores = ["#b49cff", "#ffb454", "#5fc9ff", "#ff7a8a", "#6fe3b2"];
 export const custosPorCategoria = Object.entries(
   custos.reduce<Record<string, number>>((acc, c) => ({ ...acc, [c.categoria]: (acc[c.categoria] ?? 0) + mensal(c) }), {})
 )

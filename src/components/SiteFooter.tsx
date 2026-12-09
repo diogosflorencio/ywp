@@ -79,21 +79,17 @@ export default function SiteFooter() {
         <div ref={veilRef} className="sf-veil" aria-hidden="true" />
 
         <div className="sf-content">
-          <div ref={copyRef} className="sf-copy container">
+          <div ref={copyRef} className="sf-copy sf-wide">
             <div className="sf-top">
               <div className="sf-left">
-                <p className="sf-eyebrow" data-i>YWP · YourWebPlace</p>
-                <h3 className="sf-title" data-i>
-                  Sua ideia tem lugar,<br /> do primeiro rascunho ao suporte
-                </h3>
-                <p className="sf-text" data-i>
-                  Sistemas criados e operados pela YWP.
-                </p>
-                <div className="sf-actions" data-i>
+                <p className="sf-eyebrow">YWP · YourWebPlace</p>
+                <h3 className="sf-title">Sua ideia tem lugar aqui.</h3>
+                <p className="sf-text">Do primeiro rascunho ao suporte, com a mesma equipe.</p>
+                <div className="sf-actions">
                   <a className="sf-btn" href={`mailto:${empresa.email}`}>Falar com a YWP</a>
                   <a className="sf-link" href="/sistemas/">Ver sistemas</a>
                 </div>
-                <div className="sf-social" data-i>
+                <div className="sf-social">
                   {SOCIAL.map((s) => (
                     <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
                       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={s.d} /></svg>
@@ -102,22 +98,27 @@ export default function SiteFooter() {
                 </div>
               </div>
 
-              <div className="sf-right">
-                <p className="sf-brand">YWP</p>
-                <nav className="sf-nav" aria-label="Rodapé" data-i>
-                  {sistemas.filter((s) => s.status === "no-ar").map((s) => <Link key={s.slug} href={`/sistemas/${s.slug}/`}>{s.nome}</Link>)}
-                  <a href={`mailto:${empresa.suporte}`}>Suporte</a>
-                  <a href={`mailto:${empresa.email}`}>Contato</a>
-                  <Link href="/operacoes/">Acesso interno</Link>
-                </nav>
-                <p className="sf-meta" data-i>
-                  CNPJ: {empresa.cnpj}<br />
-                  Endereço: {empresa.endereco}
-                </p>
+              <nav className="sf-col sf-col-sys" aria-label="Sistemas">
+                <h4>Sistemas</h4>
+                <div>{sistemas.map((s) => <Link key={s.slug} href={`/sistemas/${s.slug}/`}>{s.nome}</Link>)}</div>
+              </nav>
+              <nav className="sf-col" aria-label="Empresa">
+                <h4>Empresa</h4>
+                <Link href="/#historia">História</Link>
+                <Link href="/#equipe">Equipe</Link>
+                <Link href="/operacoes/">Acesso interno</Link>
+              </nav>
+              <div className="sf-col">
+                <h4>Contato</h4>
+                <a href={`mailto:${empresa.email}`}>{empresa.email}</a>
+                <a href={`mailto:${empresa.suporte}`}>{empresa.suporte}</a>
+                <span>CNPJ: {empresa.cnpj}</span>
+                <span>Endereço: {empresa.endereco}</span>
               </div>
             </div>
 
-            <div className="sf-bottom" data-i>
+            <p className="sf-brand" aria-hidden="true">YourWebPlace</p>
+            <div className="sf-bottom">
               <p>© 2024-{year} YWP (YourWebPlace). Todos os direitos reservados.</p>
             </div>
           </div>

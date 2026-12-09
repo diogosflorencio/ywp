@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Donut, LineChart, RankBars } from "@/components/Charts";
+import { Donut, LineChart, RankBars, Spark, StackedBars } from "@/components/Charts";
 import { brl } from "@/lib/format";
 import { assinantes, custoHistorico, custoMensal, custosPorCategoria, meses, produtos, receitaTotal } from "@/lib/operacao";
 
@@ -16,18 +16,18 @@ export default function Visao() {
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><div className="label">Receita do mês</div><div className="value">{brl(atual)}</div><div className="delta up">+{crescimento}% sobre novembro</div></div>
-        <div className="card kpi"><div className="label">Custos do mês</div><div className="value">{brl(custoMensal)}</div><div className="delta">Anuais divididos por 12</div></div>
-        <div className="card kpi"><div className="label">Resultado antes de impostos</div><div className="value">{brl(resultado)}</div><div className="delta">Margem de {Math.round((resultado / atual) * 100)}%</div></div>
-        <div className="card kpi"><div className="label">Assinantes ativos</div><div className="value">{assinantes}</div><div className="delta">Receita média de {brl(atual / assinantes)}</div></div>
+        <div className="card kpi"><div className="label">Receita do mês</div><div className="value">{brl(atual)}</div><div className="delta up">+{crescimento}% sobre novembro</div><Spark data={receitaTotal} /></div>
+        <div className="card kpi"><div className="label">Custos do mês</div><div className="value">{brl(custoMensal)}</div><div className="delta">Anuais divididos por 12</div><Spark data={custoHistorico} cor="#ffb454" /></div>
+        <div className="card kpi"><div className="label">Resultado antes de impostos</div><div className="value">{brl(resultado)}</div><div className="delta">Margem de {Math.round((resultado / atual) * 100)}%</div><Spark data={receitaTotal.map((v, i) => v - custoHistorico[i])} cor="#6fe3b2" /></div>
+        <div className="card kpi"><div className="label">Assinantes ativos</div><div className="value">{assinantes}</div><div className="delta">Receita média de {brl(atual / assinantes)}</div><Spark data={[31, 42, 49, 57, 68, assinantes]} cor="#5fc9ff" /></div>
       </div>
 
       <div className="grid-2">
         <div className="card">
           <h3>Receita e custos</h3>
           <LineChart labels={meses} series={[
-            { nome: "Receita", cor: "var(--accent)", data: receitaTotal },
-            { nome: "Custos", cor: "var(--warn)", data: custoHistorico },
+            { nome: "Receita", cor: "#b49cff", data: receitaTotal },
+            { nome: "Custos", cor: "#ffb454", data: custoHistorico },
           ]} />
         </div>
         <div className="card">
@@ -36,10 +36,15 @@ export default function Visao() {
         </div>
       </div>
 
+      <div className="card" style={{ marginBottom: 14 }}>
+        <h3>De onde vem a receita</h3>
+        <StackedBars labels={meses} series={produtos.map((p) => ({ nome: p.nome, cor: p.cor, data: p.receita }))} />
+      </div>
+
       <div className="grid-2">
         <div className="card">
           <h3>Receita por sistema no mês</h3>
-          <RankBars format={brl} items={produtos.map((p) => ({ nome: p.nome, valor: p.receita[p.receita.length - 1] }))} />
+          <RankBars format={brl} items={produtos.map((p) => ({ nome: p.nome, valor: p.receita[p.receita.length - 1], cor: p.cor }))} />
         </div>
         <div className="card">
           <h3>Disponibilidade, 30 dias</h3>

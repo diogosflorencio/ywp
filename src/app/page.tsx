@@ -5,9 +5,10 @@ import Logo from "@/components/Logo";
 import Reveal from "@/components/Reveal";
 import CountUp from "@/components/CountUp";
 import SystemShot from "@/components/SystemShot";
-import BrowserFrame from "@/components/BrowserFrame";
-import { BarChart } from "@/components/Charts";
-import { empresa, sistemas, areas as equipeAreas } from "@/lib/empresa";
+import Predio from "@/components/Predio";
+import Tour from "@/components/Tour";
+import { empresa, sistemas } from "@/lib/empresa";
+import { fazemos, setores, totalPessoas, trajetoria, valores } from "@/lib/historia";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -17,14 +18,20 @@ const jsonLd = {
   url: empresa.url,
   email: empresa.email,
   description: empresa.descricao,
+  founder: { "@type": "Person", name: "Diogo Florencio" },
 };
 
-const areas = [
-  { n: "01", t: "Produto", d: "Desenhamos e programamos sistemas completos, da regra de negócio à tela. Cada produto tem dono, roadmap e métricas." },
-  { n: "02", t: "Infraestrutura", d: "Tudo roda sobre uma base própria na borda, com monitoramento, backups e custo acompanhado de perto." },
-  { n: "03", t: "Operação", d: "Status, faturamento, impostos e custos de todos os sistemas são controlados em um painel único, interno à empresa." },
-  { n: "04", t: "Suporte", d: "Atendimento direto para quem usa os sistemas, com resposta de pessoas que conhecem o código." },
+const numeros = [
+  { v: sistemas.length, s: "", t: "sistemas próprios", d: "do catálogo online ao controle de obra" },
+  { v: totalPessoas, s: "", t: "pessoas na equipe", d: `divididas em ${setores.length} setores` },
+  { v: 2026 - 2015, s: "", t: "anos desde a primeira ideia", d: "que surgiu em 2015" },
+  { v: 9, s: "", t: "modelos de loja", d: "prontos no Catallogo" },
+  { v: 8, s: "", t: "segmentos atendidos", d: "com página própria no Agenndo" },
+  { v: 0, s: "%", t: "de comissão", d: "sobre as vendas no Catallogo" },
+  { v: 24, s: "h", t: "no ar", d: "para o cliente agendar e comprar" },
 ];
+
+const maiorSetor = Math.max(...setores.map((s) => s.pessoas));
 
 export default function Home() {
   return (
@@ -36,7 +43,7 @@ export default function Home() {
           <div className="nav">
             <Logo />
             <div className="nav-links">
-              <a href="#empresa">Empresa</a>
+              <a href="#historia">História</a>
               <Link href="/sistemas/">Sistemas</Link>
               <a href="#equipe" className="hide-sm">Equipe</a>
               <a href="#contato" className="hide-sm">Contato</a>
@@ -56,24 +63,81 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="section" id="empresa">
+        <section className="section t-claro" id="empresa">
           <div className="container">
             <Reveal>
               <p className="statement">
-                A YWP existe para construir produtos digitais que funcionam de verdade, todos os dias, para qualquer tipo de usuário.
+                Todo negócio tem uma tarefa que rouba o dia. <em>A gente transforma essa tarefa em sistema</em> e depois cuida dele junto com você.
               </p>
             </Reveal>
-            <div className="numbers">
-              <Reveal><div><strong><CountUp to={sistemas.length} /></strong><span>sistemas próprios</span></div></Reveal>
-              <Reveal delay={80}><div><strong><CountUp to={5} /></strong><span>engenheiros na equipe</span></div></Reveal>
-              <Reveal delay={160}><div><strong><CountUp to={equipeAreas.length} /></strong><span>áreas da empresa</span></div></Reveal>
-              <Reveal delay={240}><div><strong><CountUp to={24} suffix="h" /></strong><span>monitoramento contínuo</span></div></Reveal>
+            <div className="mosaico">
+              {numeros.map((n, i) => (
+                <Reveal key={n.t} delay={(i % 4) * 70} className={`peca peca-${i + 1}`}>
+                  <strong><CountUp to={n.v} suffix={n.s} /></strong>
+                  <span>{n.t}</span>
+                  <small>{n.d}</small>
+                </Reveal>
+              ))}
+              <Reveal delay={210} className="peca peca-8">
+                <span>Pessoas por setor</span>
+                <ul className="barras">
+                  {[...setores].sort((a, b) => b.pessoas - a.pessoas).map((s) => (
+                    <li key={s.nome}>
+                      <em>{s.nome}</em>
+                      <div><i style={{ width: `${(s.pessoas / maiorSetor) * 100}%`, background: s.cor }} /></div>
+                      <b>{s.pessoas}</b>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
             </div>
-            <dl className="facts">
-              <div><dt>O que somos</dt><dd>Uma empresa de tecnologia que cria e opera seus próprios sistemas.</dd></div>
-              <div><dt>Como trabalhamos</dt><dd>Poucos produtos, bem acabados, sobre uma base comum.</dd></div>
-              <div><dt>Para quem</dt><dd>Quem precisa de uma ferramenta confiável, de qualquer porte.</dd></div>
-            </dl>
+          </div>
+        </section>
+
+        <section className="section t-roxo" id="historia">
+          <div className="container">
+            <Reveal>
+              <p className="eyebrow">Trajetória</p>
+              <h2>Começou num caixa de restaurante</h2>
+              <p className="sub">Diogo Florencio, fundador da YourWebPlace, não começou numa sala cheia de computadores. Começou vendo de perto o trabalho que um sistema simples resolveria.</p>
+            </Reveal>
+            <ol className="linha">
+              {trajetoria.map((t, i) => (
+                <li key={t.ano}>
+                  <Reveal delay={i * 60}>
+                    <span className="ano">{t.ano}</span>
+                    <h3>{t.titulo}</h3>
+                    <p>{t.texto}</p>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+            <div className="valores">
+              {valores.map((v) => (
+                <div key={v.titulo}>
+                  <h3>{v.titulo}</h3>
+                  <p>{v.texto}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section t-claro">
+          <div className="container">
+            <Reveal>
+              <h2>O que a YWP faz</h2>
+              <p className="sub">Do primeiro rabisco até o sistema funcionando e alguém atendendo o telefone.</p>
+            </Reveal>
+            <div className="faz">
+              {fazemos.map((f, i) => (
+                <Reveal key={f.titulo} delay={(i % 3) * 70} className={`faz-item faz-${i + 1}`}>
+                  <h3>{f.titulo}</h3>
+                  <p>{f.texto}</p>
+                  <ul>{f.itens.map((x) => <li key={x}>{x}</li>)}</ul>
+                </Reveal>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -96,87 +160,29 @@ export default function Home() {
                 </Reveal>
               ))}
             </div>
-            <div className="hero-actions" style={{ marginTop: 32 }}>
-              <Link className="btn" href="/sistemas/">Ver cada sistema em detalhe</Link>
-            </div>
           </div>
         </section>
 
-        <section className="section showcase">
+        <section className="section t-claro">
           <div className="container">
             <Reveal>
               <h2>Por dentro dos produtos</h2>
-              <p className="sub">Telas reais do Agenndo e do Catallogo, os dois sistemas com maior uso.</p>
+              <p className="sub">Escolha um sistema e veja o que ele faz, tela por tela.</p>
             </Reveal>
-            <div className="show-pair">
-              <Reveal className="show-a">
-                <BrowserFrame src="/prints/agenndo-2.webp" alt="Agenda do Agenndo" url="agenndo.com.br" w={1600} h={925} />
-              </Reveal>
-              <Reveal className="show-b" delay={140}>
-                <BrowserFrame src="/prints/catallogo-2.webp" alt="Catálogo do Catallogo" url="catallogo.com.br" w={1600} h={925} />
-              </Reveal>
-            </div>
+            <Tour />
           </div>
         </section>
 
-        <section className="section">
+        <section className="section t-verde" id="equipe">
           <div className="container">
-            <Reveal><h2>O que a YWP faz</h2></Reveal>
-            <div className="areas">
-              {areas.map((a, i) => (
-                <Reveal key={a.n} delay={i * 80}>
-                  <div className="area">
-                    <span className="n">{a.n}</span>
-                    <h3>{a.t}</h3>
-                    <p>{a.d}</p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="section ops">
-          <div className="container ops-grid">
             <Reveal>
-              <p className="eyebrow">Operação</p>
-              <h2>Tudo acompanhado em um só lugar</h2>
-              <p className="sub">Status, faturamento, custos e impostos de cada sistema ficam reunidos nas operações internas da YWP, para decidir com número e não com palpite.</p>
-            </Reveal>
-            <Reveal delay={120}>
-              <div className="card ops-card">
-                <h3>Faturamento por mês <span className="muted">(exemplo)</span></h3>
-                <BarChart data={[18, 24, 22, 31, 36, 42]} labels={["Jul", "Ago", "Set", "Out", "Nov", "Dez"]} height={200} />
-                <div className="uptime" aria-label="Disponibilidade dos últimos 30 dias (exemplo)">
-                  {Array.from({ length: 30 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 25}ms` }} />)}
-                </div>
-                <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Disponibilidade, últimos 30 dias (exemplo)</p>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="section" id="equipe">
-          <div className="container team">
-            <div>
               <p className="eyebrow">Equipe</p>
-              <h2>Quem faz a YWP</h2>
-              <p className="sub">
-                O trabalho é dividido em áreas, cada uma com responsáveis definidos, para que produto, finanças e atendimento andem juntos.
-              </p>
-            </div>
-            <div className="areas">
-              {equipeAreas.map((a, i) => (
-                <div className="area" key={a.nome}>
-                  <span className="n">{String(i + 1).padStart(2, "0")}</span>
-                  <h3>{a.nome}</h3>
-                  <p>{a.texto}</p>
-                </div>
-              ))}
-            </div>
+              <h2>O prédio da YWP</h2>
+              <p className="sub">Cada andar é um setor. Cada janela acesa é uma pessoa trabalhando nele.</p>
+            </Reveal>
+            <Predio />
           </div>
         </section>
-
       </main>
 
       <SiteFooter />

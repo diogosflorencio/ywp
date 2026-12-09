@@ -17,7 +17,7 @@ export default function Custos() {
       </div>
 
       <div className="grid-2">
-        <div className="card"><h3>Peso de cada item no mês</h3><RankBars format={brl} items={[...custos].sort((a, b) => mensal(b) - mensal(a)).map((c) => ({ nome: c.item, valor: mensal(c) }))} /></div>
+        <div className="card"><h3>Peso de cada item no mês</h3><RankBars format={brl} items={[...custos].sort((a, b) => mensal(b) - mensal(a)).map((c) => ({ nome: c.item, valor: mensal(c), cor: custosPorCategoria.find((x) => x.nome === c.categoria)?.cor }))} /></div>
         <div className="card"><h3>Por categoria</h3><Donut parts={custosPorCategoria} /></div>
       </div>
 
