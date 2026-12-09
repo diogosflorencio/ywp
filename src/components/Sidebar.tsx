@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import ThemeToggle from "./ThemeToggle";
 
 const groups = [
   { titulo: "Geral", itens: [{ href: "/painel/", nome: "Visão geral" }, { href: "/painel/sistemas/", nome: "Sistemas" }] },
@@ -35,7 +34,6 @@ export default function Sidebar() {
         ))}
       </nav>
       <div className="side-foot">
-        <ThemeToggle />
         <Link href="/login/" className="btn" style={{ justifyContent: "center" }}>Sair</Link>
       </div>
     </aside>

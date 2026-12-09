@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Sky from "@/components/Sky";
-import ThemeToggle from "@/components/ThemeToggle";
 import SiteFooter from "@/components/SiteFooter";
 import { empresa, sistemas } from "@/lib/empresa";
 
@@ -34,7 +33,6 @@ export default function Home() {
               <a href="#empresa">Empresa</a>
               <a href="#sistemas" className="hide-sm">Sistemas</a>
               <a href="#contato" className="hide-sm">Contato</a>
-              <ThemeToggle />
             </div>
           </div>
           <div className="hero-inner">

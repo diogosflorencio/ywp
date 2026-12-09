@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Unbounded, Sora } from "next/font/google";
 import { empresa } from "@/lib/empresa";
+
+const fontDisplay = Unbounded({ subsets: ["latin"], weight: ["500", "600", "700", "800"], variable: "--font-display-var", display: "swap" });
+const fontSans = Sora({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(empresa.url),
@@ -17,14 +21,9 @@ export const metadata: Metadata = {
   },
 };
 
-const themeScript = `(function(){try{var t=localStorage.getItem('ywp-theme');if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}})()`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="pt-BR" className={`${fontDisplay.variable} ${fontSans.variable}`}>
       <body>{children}</body>
     </html>
   );

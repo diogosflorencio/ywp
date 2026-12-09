@@ -103,7 +103,7 @@ export default function SiteFooter() {
               </div>
 
               <div className="sf-right">
-                <p className="sf-brand">YWP</p>
+                <p className="sf-brand">YW<span>P</span></p>
                 <nav className="sf-nav" aria-label="Rodapé" data-i>
                   {sistemas.map((s) => <span key={s.slug}>{s.nome}</span>)}
                   <a href={`mailto:${empresa.suporte}`}>Suporte</a>
