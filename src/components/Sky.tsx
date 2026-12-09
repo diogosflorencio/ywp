@@ -25,11 +25,11 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
   g.save();
   g.beginPath(); g.arc(R, R, R - 1, 0, Math.PI * 2); g.clip();
 
-  // base: cinza quente com leve escurecimento na borda
+  // base: quase branca, com leve sombra na borda
   const base = g.createRadialGradient(R * 0.85, R * 0.8, R * 0.1, R, R, R);
-  base.addColorStop(0, "#e4ece9");
-  base.addColorStop(0.7, "#bccbc6");
-  base.addColorStop(1, "#93a6a0");
+  base.addColorStop(0, "#ffffff");
+  base.addColorStop(0.7, "#f4f6f8");
+  base.addColorStop(1, "#dde3ea");
   g.fillStyle = base; g.fillRect(0, 0, size, size);
 
   // mares (regiões escuras e suaves)
@@ -40,8 +40,8 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
   g.filter = `blur(${Math.max(2, R * 0.05)}px)`;
   for (const [x, y, rx, a] of maria) {
     const gr = g.createRadialGradient(R + x * R, R + y * R, 0, R + x * R, R + y * R, rx * R);
-    gr.addColorStop(0, `rgba(88,92,96,${a})`);
-    gr.addColorStop(1, "rgba(88,92,96,0)");
+    gr.addColorStop(0, `rgba(150,158,170,${a})`);
+    gr.addColorStop(1, "rgba(150,158,170,0)");
     g.fillStyle = gr; g.fillRect(0, 0, size, size);
   }
   g.filter = "none";
@@ -55,15 +55,15 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
     g.save();
     g.translate(x, y); g.rotate(a); g.scale(squash, 1);
     const inner = g.createRadialGradient(-cr * 0.25, -cr * 0.25, cr * 0.1, 0, 0, cr);
-    inner.addColorStop(0, "rgba(70,72,74,0.05)");
-    inner.addColorStop(0.75, "rgba(70,72,74,0.28)");
-    inner.addColorStop(1, "rgba(70,72,74,0.10)");
+    inner.addColorStop(0, "rgba(140,148,158,0.03)");
+    inner.addColorStop(0.75, "rgba(140,148,158,0.18)");
+    inner.addColorStop(1, "rgba(140,148,158,0.06)");
     g.fillStyle = inner;
     g.beginPath(); g.arc(0, 0, cr, 0, Math.PI * 2); g.fill();
     g.lineWidth = Math.max(0.6, cr * 0.18);
-    g.strokeStyle = "rgba(255,255,255,0.38)";
+    g.strokeStyle = "rgba(255,255,255,0.65)";
     g.beginPath(); g.arc(0, 0, cr, Math.PI * 0.95, Math.PI * 1.95); g.stroke();
-    g.strokeStyle = "rgba(40,42,44,0.28)";
+    g.strokeStyle = "rgba(110,118,130,0.18)";
     g.beginPath(); g.arc(0, 0, cr, -Math.PI * 0.05, Math.PI * 0.95); g.stroke();
     g.restore();
   }
@@ -83,14 +83,14 @@ function moonSprite(r: number, dpr: number): HTMLCanvasElement {
   const shade = g.createLinearGradient(0, 0, size, 0);
   shade.addColorStop(0, "rgba(6,10,12,0)");
   shade.addColorStop(0.45, "rgba(6,10,12,0)");
-  shade.addColorStop(0.8, "rgba(6,10,12,0.32)");
-  shade.addColorStop(1, "rgba(6,10,12,0.62)");
+  shade.addColorStop(0.8, "rgba(60,70,90,0.08)");
+  shade.addColorStop(1, "rgba(60,70,90,0.22)");
   g.fillStyle = shade; g.fillRect(0, 0, size, size);
 
   // escurecimento de limbo (bordas)
   const limb = g.createRadialGradient(R, R, R * 0.72, R, R, R);
   limb.addColorStop(0, "rgba(0,0,0,0)");
-  limb.addColorStop(1, "rgba(0,0,0,0.22)");
+  limb.addColorStop(1, "rgba(60,70,90,0.10)");
   g.fillStyle = limb; g.fillRect(0, 0, size, size);
 
   g.restore();
@@ -141,28 +141,28 @@ export default function Sky() {
       const cx = w * 0.8 - mx * 14, cy = h * 0.25 - my * 14, r = moonR;
       const breathe = reduce ? 1 : 0.94 + 0.06 * Math.sin(t * 0.6);
 
-      // halo largo e suave
-      const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 6);
-      halo.addColorStop(0, `rgba(160,205,196,${0.13 * breathe})`);
-      halo.addColorStop(0.25, `rgba(140,190,180,${0.045 * breathe})`);
-      halo.addColorStop(1, "rgba(190,226,218,0)");
+      // halo largo: luz branca que se espalha pelo céu
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 7);
+      halo.addColorStop(0, `rgba(235,243,255,${0.34 * breathe})`);
+      halo.addColorStop(0.12, `rgba(220,234,255,${0.17 * breathe})`);
+      halo.addColorStop(0.4, `rgba(200,220,245,${0.06 * breathe})`);
+      halo.addColorStop(1, "rgba(200,220,245,0)");
       ctx.globalAlpha = 1; ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(cx, cy, r * 6, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, r * 7, 0, 6.2832); ctx.fill();
 
+      // brilho intenso colado na borda
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.95, cx, cy, r * 1.8);
+      glow.addColorStop(0, `rgba(255,255,255,${0.55 * breathe})`);
+      glow.addColorStop(0.35, `rgba(245,249,255,${0.2 * breathe})`);
+      glow.addColorStop(1, "rgba(245,249,255,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.8, 0, 6.2832); ctx.fill();
 
       // disco com relevo
       ctx.save();
-      ctx.globalAlpha = 0.9;
-      ctx.filter = "blur(0.8px)";
+      ctx.shadowColor = "rgba(255,255,255,0.9)";
+      ctx.shadowBlur = r * 0.6;
       ctx.drawImage(moon, cx - r, cy - r, r * 2, r * 2);
-      ctx.restore();
-
-      // luz secundária (earthshine) no lado escuro
-      const es = ctx.createRadialGradient(cx + r * 0.45, cy, 0, cx + r * 0.45, cy, r * 1.1);
-      es.addColorStop(0, "rgba(120,150,160,0.10)");
-      es.addColorStop(1, "rgba(120,150,160,0)");
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.clip();
-      ctx.fillStyle = es; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
       ctx.restore();
     };
 

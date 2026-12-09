@@ -44,7 +44,7 @@ export default function Home() {
           </div>
           <div className="hero-inner">
             <p className="eyebrow">YourWebPlace</p>
-            <h1>Sistemas que não saem do ar.</h1>
+            <h1>Onde boas ideias viram sistemas.</h1>
             <p className="lead">{empresa.descricao}</p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#empresa">Conhecer a YWP</a>

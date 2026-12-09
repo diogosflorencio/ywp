@@ -84,7 +84,7 @@ export default function SiteFooter() {
               <div className="sf-left">
                 <p className="sf-eyebrow" data-i>YWP · YourWebPlace</p>
                 <h3 className="sf-title" data-i>
-                  Tecnologia que fica no ar,<br /> do código ao suporte
+                  Sua ideia tem lugar,<br /> do primeiro rascunho ao suporte
                 </h3>
                 <p className="sf-text" data-i>
                   Sistemas criados e operados pela YWP.
