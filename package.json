@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx serve out",
-    "deploy": "npm run build && wrangler pages deploy out --project-name yourwebplace"
+    "build:cf": "next build",
+    "deploy:cf": "wrangler deploy",
+    "deploy": "npm run build:cf && npm run deploy:cf",
+    "start": "npx serve out"
   },
   "dependencies": {
     "next": "^16.5.1",
