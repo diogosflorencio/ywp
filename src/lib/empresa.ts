@@ -150,8 +150,10 @@ export const statusLabel: Record<Status, string> = {
 };
 
 export const areas = [
-  { nome: "Engenharia", texto: "Desenvolvimento dos produtos, infraestrutura e segurança." },
+  { nome: "Engenharia", texto: "Equipe de 5 engenheiros: desenvolvimento dos produtos, infraestrutura e segurança." },
   { nome: "Produto e design", texto: "Pesquisa com usuários, interface e evolução de cada sistema." },
-  { nome: "Suporte", texto: "Atendimento a quem usa os sistemas, por pessoas que conhecem o código." },
-  { nome: "Operação e finanças", texto: "Custos, faturamento, impostos e saúde de cada produto." },
+  { nome: "Financeiro", texto: "Custos, faturamento, impostos e saúde financeira de cada produto." },
+  { nome: "Teleatendimento", texto: "Primeiro contato com quem usa os sistemas, por telefone e mensagem." },
+  { nome: "Suporte", texto: "Atendimento técnico, por pessoas que conhecem o código." },
+  { nome: "Marketing e comunicação", texto: "Site, conteúdo e relacionamento com os usuários." },
 ];

@@ -102,10 +102,9 @@ export default function Home() {
           <div className="container team">
             <div>
               <p className="eyebrow">Equipe</p>
-              <h2>Uma equipe que trabalha de casa</h2>
+              <h2>Quem faz a YWP</h2>
               <p className="sub">
-                A YWP é remota desde o primeiro dia. Colaboradores trabalham de onde moram, com decisões
-                registradas por escrito, reuniões curtas e com pauta, e suporte organizado por turnos.
+                O trabalho é dividido em áreas, cada uma com responsáveis definidos, para que produto, finanças e atendimento andem juntos.
               </p>
             </div>
             <div className="areas">
