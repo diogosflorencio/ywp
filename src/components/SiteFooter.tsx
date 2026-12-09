@@ -82,7 +82,7 @@ export default function SiteFooter() {
           <div ref={copyRef} className="sf-copy container">
             <div className="sf-top">
               <div className="sf-left">
-                <p className="sf-eyebrow" data-i>YWP · Your Webplace</p>
+                <p className="sf-eyebrow" data-i>YWP · YourWebPlace</p>
                 <h3 className="sf-title" data-i>
                   Tecnologia que fica no ar,<br /> do código ao suporte
                 </h3>
@@ -91,7 +91,7 @@ export default function SiteFooter() {
                 </p>
                 <div className="sf-actions" data-i>
                   <a className="sf-btn" href={`mailto:${empresa.email}`}>Falar com a YWP</a>
-                  <a className="sf-link" href="#sistemas">Ver sistemas</a>
+                  <a className="sf-link" href="/sistemas/">Ver sistemas</a>
                 </div>
                 <div className="sf-social" data-i>
                   {SOCIAL.map((s) => (
@@ -105,7 +105,7 @@ export default function SiteFooter() {
               <div className="sf-right">
                 <p className="sf-brand">YW<span>P</span></p>
                 <nav className="sf-nav" aria-label="Rodapé" data-i>
-                  {sistemas.map((s) => <span key={s.slug}>{s.nome}</span>)}
+                  {sistemas.filter((s) => s.status === "no-ar").map((s) => <Link key={s.slug} href={`/sistemas/${s.slug}/`}>{s.nome}</Link>)}
                   <a href={`mailto:${empresa.suporte}`}>Suporte</a>
                   <a href={`mailto:${empresa.email}`}>Contato</a>
                   <Link href="/painel/">Acesso interno</Link>
@@ -118,7 +118,7 @@ export default function SiteFooter() {
             </div>
 
             <div className="sf-bottom" data-i>
-              <p>© 2024-{year} YWP (Your Webplace). Todos os direitos reservados.</p>
+              <p>© 2024-{year} YWP (YourWebPlace). Todos os direitos reservados.</p>
             </div>
           </div>
         </div>

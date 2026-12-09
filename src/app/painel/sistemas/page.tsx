@@ -1,4 +1,4 @@
-import { sistemas } from "@/lib/empresa";
+import { sistemas, statusLabel } from "@/lib/empresa";
 
 export default function Sistemas() {
   return (
@@ -16,7 +16,7 @@ export default function Sistemas() {
             {sistemas.map((s) => (
               <tr key={s.slug}>
                 <td>{s.nome}</td>
-                <td><span className="tag">Operacional</span></td>
+                <td><span className={s.status === "no-ar" ? "tag" : "tag warn"}>{statusLabel[s.status]}</span></td>
                 <td className="num">-</td>
                 <td className="num">-</td>
                 <td style={{ fontFamily: "var(--mono)", fontSize: 13 }}>/api/health (a ligar)</td>

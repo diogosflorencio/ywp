@@ -40,7 +40,7 @@ export default function Visao() {
         <table className="t">
           <thead><tr><th>Sistema</th><th>Status</th><th className="num">Uptime 30 dias</th></tr></thead>
           <tbody>
-            {sistemas.map((s) => (
+            {sistemas.filter((s) => s.status === "no-ar").map((s) => (
               <tr key={s.slug}><td>{s.nome}</td><td><span className="tag">Operacional</span></td><td className="num">99,9%</td></tr>
             ))}
           </tbody>

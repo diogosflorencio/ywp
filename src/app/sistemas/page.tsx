@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
+import { sistemas, statusLabel } from "@/lib/empresa";
+
+export const metadata: Metadata = {
+  title: "Sistemas",
+  description: "Os sistemas SaaS da YWP: o que cada um faz, como funciona e em que fase está.",
+  alternates: { canonical: "/sistemas/" },
+};
+
+export default function Sistemas() {
+  const noAr = sistemas.filter((s) => s.status === "no-ar");
+  const dev = sistemas.filter((s) => s.status === "desenvolvimento");
+  return (
+    <>
+      <SiteHeader />
+      <main className="container page-top">
+        <p className="eyebrow">Sistemas</p>
+        <h1 className="page-title">Os produtos da YWP</h1>
+        <p className="page-lead">Cada sistema resolve uma rotina específica e roda sobre a mesma base de infraestrutura, monitoramento e suporte.</p>
+
+        <h2 className="block-title">No ar</h2>
+        <div className="sys-big">
+          {noAr.map((s) => (
+            <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {s.prints[0] && <img src={s.prints[0].src} alt="" loading="lazy" />}
+              <div className="sys-card-body">
+                <span className="tag">{statusLabel[s.status]}</span>
+                <h3>{s.nome}</h3>
+                <p className="muted">{s.categoria}</p>
+                <p>{s.resumo}</p>
+                <span className="more">Ver detalhes</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <h2 className="block-title">Em desenvolvimento</h2>
+        <div className="sys-list">
+          {dev.map((s) => (
+            <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-row sys-link">
+              <h3>{s.nome}</h3>
+              <p>{s.resumo}</p>
+              <span className="tag warn">{statusLabel[s.status]}</span>
+            </Link>
+          ))}
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

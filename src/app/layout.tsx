@@ -8,11 +8,11 @@ const fontSans = Sora({ subsets: ["latin"], weight: ["400", "500", "600", "700"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(empresa.url),
-  title: { default: "YWP | Your Webplace", template: "%s | YWP" },
+  title: { default: "YWP | YourWebPlace", template: "%s | YWP" },
   description: empresa.descricao,
   alternates: { canonical: "/" },
   openGraph: {
-    title: "YWP | Your Webplace",
+    title: "YWP | YourWebPlace",
     description: empresa.descricao,
     url: empresa.url,
     siteName: "YWP",

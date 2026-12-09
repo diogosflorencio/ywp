@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Sky from "@/components/Sky";
 import SiteFooter from "@/components/SiteFooter";
-import { empresa, sistemas } from "@/lib/empresa";
+import Logo from "@/components/Logo";
+import { empresa, sistemas, statusLabel, areas as equipeAreas } from "@/lib/empresa";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -28,15 +29,16 @@ export default function Home() {
         <Sky />
         <div className="container">
           <div className="nav">
-            <Link href="/" className="logo">YW<span>P</span></Link>
+            <Logo />
             <div className="nav-links">
               <a href="#empresa">Empresa</a>
-              <a href="#sistemas" className="hide-sm">Sistemas</a>
+              <Link href="/sistemas/">Sistemas</Link>
+              <a href="#equipe" className="hide-sm">Equipe</a>
               <a href="#contato" className="hide-sm">Contato</a>
             </div>
           </div>
           <div className="hero-inner">
-            <p className="eyebrow">Your Webplace</p>
+            <p className="eyebrow">YourWebPlace</p>
             <h1>Software feito para ficar no ar.</h1>
             <p className="lead">{empresa.descricao}</p>
             <div className="hero-actions">
@@ -79,13 +81,40 @@ export default function Home() {
 
         <section className="section" id="sistemas">
           <div className="container">
-            <h2>Sistemas em operação</h2>
-            <p className="sub">Os produtos que a YWP mantém hoje.</p>
-            <div className="inline-sys">
+            <h2>Sistemas</h2>
+            <p className="sub">Os produtos que a YWP mantém e os que estão em construção.</p>
+            <div className="sys-list">
               {sistemas.map((s) => (
-                <span key={s.slug} className="btn" style={{ cursor: "default" }}>
-                  {s.nome} <span className={s.status === "operacional" ? "tag" : "tag warn"}>{s.status === "operacional" ? "No ar" : "Em breve"}</span>
-                </span>
+                <Link href={`/sistemas/${s.slug}/`} className="sys-row sys-link" key={s.slug}>
+                  <h3>{s.nome}</h3>
+                  <p>{s.resumo}</p>
+                  <span className={s.status === "no-ar" ? "tag" : "tag warn"}>{statusLabel[s.status]}</span>
+                </Link>
+              ))}
+            </div>
+            <div className="hero-actions" style={{ marginTop: 28 }}>
+              <Link className="btn" href="/sistemas/">Ver cada sistema em detalhe</Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="equipe">
+          <div className="container team">
+            <div>
+              <p className="eyebrow">Equipe</p>
+              <h2>Uma equipe que trabalha de casa</h2>
+              <p className="sub">
+                A YWP é remota desde o primeiro dia. Colaboradores trabalham de onde moram, com decisões
+                registradas por escrito, reuniões curtas e com pauta, e suporte organizado por turnos.
+              </p>
+            </div>
+            <div className="areas">
+              {equipeAreas.map((a, i) => (
+                <div className="area" key={a.nome}>
+                  <span className="n">{String(i + 1).padStart(2, "0")}</span>
+                  <h3>{a.nome}</h3>
+                  <p>{a.texto}</p>
+                </div>
               ))}
             </div>
           </div>
