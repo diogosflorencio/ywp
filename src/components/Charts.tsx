@@ -48,3 +48,44 @@ export function Donut({ parts }: { parts: { nome: string; valor: number; cor: st
     </div>
   );
 }
+
+// Duas linhas no mesmo eixo, com área preenchida na primeira.
+export function LineChart({ series, labels, height = 220 }: { series: { nome: string; cor: string; data: number[] }[]; labels: string[]; height?: number }) {
+  const w = 560, pad = { l: 10, r: 10, t: 12, b: 26 };
+  const max = Math.max(...series.flatMap((s) => s.data), 1) * 1.08;
+  const x = (i: number) => pad.l + (i * (w - pad.l - pad.r)) / (labels.length - 1);
+  const y = (v: number) => pad.t + (height - pad.t - pad.b) * (1 - v / max);
+  const path = (d: number[]) => d.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
+  return (
+    <>
+      <svg className="chart" viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={series.map((s) => s.nome).join(" e ")}>
+        {[0, 0.25, 0.5, 0.75, 1].map((g) => <line key={g} x1={pad.l} x2={w - pad.r} y1={y(max * g)} y2={y(max * g)} stroke="var(--border)" />)}
+        <path d={`${path(series[0].data)} L${x(labels.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={series[0].cor} opacity="0.12" />
+        {series.map((s) => (
+          <g key={s.nome}>
+            <path d={path(s.data)} fill="none" stroke={s.cor} strokeWidth="2.5" strokeLinejoin="round" />
+            {s.data.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={s.cor}><title>{`${s.nome}, ${labels[i]}: R$ ${v.toLocaleString("pt-BR")}`}</title></circle>)}
+          </g>
+        ))}
+        {labels.map((l, i) => <text key={l} x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
+      </svg>
+      <div className="legend">{series.map((s) => <span key={s.nome}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
+    </>
+  );
+}
+
+// Barras horizontais, boas para comparar itens com nome.
+export function RankBars({ items, format }: { items: { nome: string; valor: number }[]; format: (v: number) => string }) {
+  const max = Math.max(...items.map((i) => i.valor), 1);
+  return (
+    <ul className="rank">
+      {items.map((i) => (
+        <li key={i.nome}>
+          <span>{i.nome}</span>
+          <div className="rank-track"><div style={{ width: `${(i.valor / max) * 100}%` }} /></div>
+          <b>{format(i.valor)}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}

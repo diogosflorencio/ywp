@@ -1,27 +1,34 @@
+import { Donut, RankBars } from "@/components/Charts";
 import { brl } from "@/lib/format";
-
-const custos = [
-  { item: "Cloudflare (Pages, Workers, D1)", categoria: "Infraestrutura", recorrencia: "Mensal", valor: 0 },
-  { item: "Domínio yourwebplace.com.br", categoria: "Domínios", recorrencia: "Anual", valor: 40 },
-  { item: "E-mail transacional", categoria: "Ferramentas", recorrencia: "Mensal", valor: 0 },
-  { item: "Contabilidade", categoria: "Outros", recorrencia: "Mensal", valor: 0 },
-];
+import { custoMensal, custos, custosPorCategoria, mensal } from "@/lib/operacao";
 
 export default function Custos() {
-  const total = custos.reduce((a, c) => a + c.valor, 0);
   return (
     <>
       <div className="page-head">
-        <div><h1>Custos</h1><p>Todos os custos da empresa, por item. Valores de exemplo, edite em src/app/operacoes/custos.</p></div>
+        <div><h1>Custos</h1><p>Tudo o que a empresa paga, convertido para valor mensal.</p></div>
       </div>
-      <div className="card">
+
+      <div className="kpis">
+        <div className="card kpi"><div className="label">Por mês</div><div className="value">{brl(custoMensal)}</div></div>
+        <div className="card kpi"><div className="label">Por ano</div><div className="value">{brl(custoMensal * 12)}</div></div>
+        <div className="card kpi"><div className="label">Maior categoria</div><div className="value">{custosPorCategoria[0].nome}</div></div>
+        <div className="card kpi"><div className="label">Itens cadastrados</div><div className="value">{custos.length}</div></div>
+      </div>
+
+      <div className="grid-2">
+        <div className="card"><h3>Peso de cada item no mês</h3><RankBars format={brl} items={[...custos].sort((a, b) => mensal(b) - mensal(a)).map((c) => ({ nome: c.item, valor: mensal(c) }))} /></div>
+        <div className="card"><h3>Por categoria</h3><Donut parts={custosPorCategoria} /></div>
+      </div>
+
+      <div className="card table-wrap">
         <table className="t">
-          <thead><tr><th>Item</th><th>Categoria</th><th>Recorrência</th><th className="num">Valor</th></tr></thead>
+          <thead><tr><th>Item</th><th>Categoria</th><th>Recorrência</th><th className="num">Valor</th><th className="num">Por mês</th></tr></thead>
           <tbody>
             {custos.map((c) => (
-              <tr key={c.item}><td>{c.item}</td><td>{c.categoria}</td><td>{c.recorrencia}</td><td className="num">{brl(c.valor)}</td></tr>
+              <tr key={c.item}><td>{c.item}</td><td>{c.categoria}</td><td>{c.recorrencia}</td><td className="num">{brl(c.valor)}</td><td className="num">{brl(mensal(c))}</td></tr>
             ))}
-            <tr><td colSpan={3}><strong>Total listado</strong></td><td className="num"><strong>{brl(total)}</strong></td></tr>
+            <tr><td colSpan={4}><strong>Total mensal</strong></td><td className="num"><strong>{brl(custoMensal)}</strong></td></tr>
           </tbody>
         </table>
       </div>

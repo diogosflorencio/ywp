@@ -16,7 +16,7 @@ export default function Empresa() {
         <div><h1>Dados da empresa</h1><p>Os mesmos dados aparecem no rodapé do site. Origem: src/lib/empresa.ts.</p></div>
       </div>
       <div className="card">
-        <table className="t"><tbody>{linhas.map(([k, v]) => <tr key={k}><td style={{ color: "var(--text-muted)", width: 200 }}>{k}</td><td>{v}</td></tr>)}</tbody></table>
+        <table className="t"><tbody>{linhas.map(([k, v]) => <tr key={k}><td style={{ color: "var(--text-muted)", width: "38%" }}>{k}</td><td style={{ overflowWrap: "anywhere" }}>{v}</td></tr>)}</tbody></table>
       </div>
     </>
   );

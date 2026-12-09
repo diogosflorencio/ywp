@@ -1,50 +1,57 @@
-import { BarChart, Donut } from "@/components/Charts";
+import Link from "next/link";
+import { Donut, LineChart, RankBars } from "@/components/Charts";
 import { brl } from "@/lib/format";
-import { sistemas } from "@/lib/empresa";
+import { assinantes, custoHistorico, custoMensal, custosPorCategoria, meses, produtos, receitaTotal } from "@/lib/operacao";
 
-const meses = ["Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-const receita = [1200, 1900, 2600, 3400, 4300, 5200];
+const atual = receitaTotal[receitaTotal.length - 1];
+const anterior = receitaTotal[receitaTotal.length - 2];
+const crescimento = Math.round(((atual - anterior) / anterior) * 100);
+const resultado = atual - custoMensal;
 
 export default function Visao() {
   return (
     <>
       <div className="page-head">
-        <div>
-          <h1>Visão geral</h1>
-          <p>Resumo da empresa e dos sistemas.</p>
-        </div>
+        <div><h1>Visão geral</h1><p>Dezembro, comparado com os meses anteriores.</p></div>
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><div className="label">Receita do mês</div><div className="value">{brl(receita[5])}</div><div className="delta">+21% sobre o mês anterior</div></div>
-        <div className="card kpi"><div className="label">Custos do mês</div><div className="value">{brl(1840)}</div><div className="delta">Infra, domínios, ferramentas</div></div>
-        <div className="card kpi"><div className="label">Resultado</div><div className="value">{brl(receita[5] - 1840)}</div><div className="delta">Antes dos impostos</div></div>
-        <div className="card kpi"><div className="label">Assinantes ativos</div><div className="value">64</div><div className="delta">Somando todos os sistemas</div></div>
+        <div className="card kpi"><div className="label">Receita do mês</div><div className="value">{brl(atual)}</div><div className="delta up">+{crescimento}% sobre novembro</div></div>
+        <div className="card kpi"><div className="label">Custos do mês</div><div className="value">{brl(custoMensal)}</div><div className="delta">Anuais divididos por 12</div></div>
+        <div className="card kpi"><div className="label">Resultado antes de impostos</div><div className="value">{brl(resultado)}</div><div className="delta">Margem de {Math.round((resultado / atual) * 100)}%</div></div>
+        <div className="card kpi"><div className="label">Assinantes ativos</div><div className="value">{assinantes}</div><div className="delta">Receita média de {brl(atual / assinantes)}</div></div>
       </div>
 
       <div className="grid-2">
-        <div className="card"><h3>Receita mensal</h3><BarChart data={receita} labels={meses} /></div>
+        <div className="card">
+          <h3>Receita e custos</h3>
+          <LineChart labels={meses} series={[
+            { nome: "Receita", cor: "var(--accent)", data: receitaTotal },
+            { nome: "Custos", cor: "var(--warn)", data: custoHistorico },
+          ]} />
+        </div>
         <div className="card">
           <h3>Custos por categoria</h3>
-          <Donut parts={[
-            { nome: "Infraestrutura", valor: 38, cor: "var(--accent)" },
-            { nome: "Ferramentas", valor: 27, cor: "var(--warn)" },
-            { nome: "Domínios", valor: 15, cor: "var(--text-muted)" },
-            { nome: "Outros", valor: 20, cor: "var(--border)" },
-          ]} />
+          <Donut parts={custosPorCategoria} />
         </div>
       </div>
 
-      <div className="card">
-        <h3>Status dos sistemas</h3>
-        <table className="t">
-          <thead><tr><th>Sistema</th><th>Status</th><th className="num">Uptime 30 dias</th></tr></thead>
-          <tbody>
-            {sistemas.filter((s) => s.status === "no-ar").map((s) => (
-              <tr key={s.slug}><td>{s.nome}</td><td><span className="tag">Operacional</span></td><td className="num">99,9%</td></tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="grid-2">
+        <div className="card">
+          <h3>Receita por sistema no mês</h3>
+          <RankBars format={brl} items={produtos.map((p) => ({ nome: p.nome, valor: p.receita[p.receita.length - 1] }))} />
+        </div>
+        <div className="card">
+          <h3>Disponibilidade, 30 dias</h3>
+          <div className="table-wrap">
+            <table className="t"><tbody>
+              {produtos.map((p) => (
+                <tr key={p.nome}><td>{p.nome}</td><td className="num">{p.uptime.toLocaleString("pt-BR")}%</td><td className="num"><span className={p.uptime >= 99.9 ? "tag" : "tag warn"}>{p.uptime >= 99.9 ? "Normal" : "Atenção"}</span></td></tr>
+              ))}
+            </tbody></table>
+          </div>
+          <p style={{ marginTop: 12, fontSize: 14 }}><Link href="/operacoes/sistemas/">Ver todos os sistemas</Link></p>
+        </div>
       </div>
     </>
   );

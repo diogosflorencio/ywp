@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Sidebar from "@/components/Sidebar";
 
 export const metadata: Metadata = {
-  title: "Painel",
+  title: "Operações",
   robots: { index: false, follow: false },
 };
 

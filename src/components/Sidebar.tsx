@@ -21,7 +21,7 @@ export default function Sidebar() {
   return (
     <aside className="side">
       <Link href="/" className="logo">YWP</Link>
-      <nav aria-label="Painel">
+      <nav aria-label="Operações">
         {groups.map((g) => (
           <div key={g.titulo}>
             <div className="group">{g.titulo}</div>
