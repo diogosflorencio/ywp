@@ -10,7 +10,7 @@ export const empresa = {
   cnpj: "a definir",
   endereco: "a definir",
   descricao:
-    "A YWP desenvolve e opera sistemas SaaS para pequenos negócios. Cada produto resolve uma rotina específica e roda sobre a mesma base de infraestrutura.",
+    "A YWP é uma empresa de tecnologia que cria e opera sistemas SaaS. Cuidamos de produto, infraestrutura e suporte, do primeiro commit ao milésimo usuário.",
 };
 
 export type Sistema = {
