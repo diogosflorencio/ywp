@@ -1,0 +1,2 @@
+/painel/* /operacoes/:splat 301
+/painel /operacoes/ 301

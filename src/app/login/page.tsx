@@ -19,7 +19,7 @@ export default function Login() {
         </div>
         <button className="btn btn-primary" disabled style={{ width: "100%", justifyContent: "center" }}>Entrar</button>
         <p style={{ marginTop: 14, fontSize: 13, color: "var(--text-muted)" }}>
-          Autenticação ainda não ligada. <Link href="/painel/">Abrir o painel de exemplo</Link>.
+          Autenticação ainda não ligada. <Link href="/operacoes/">Abrir as operações de exemplo</Link>.
         </p>
       </div>
     </div>

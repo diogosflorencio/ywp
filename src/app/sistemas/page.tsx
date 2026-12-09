@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { sistemas, statusLabel } from "@/lib/empresa";
+import { sistemas } from "@/lib/empresa";
 
 export const metadata: Metadata = {
   title: "Sistemas",
@@ -28,7 +28,6 @@ export default function Sistemas() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {s.prints[0] && <img src={s.prints[0].src} alt="" loading="lazy" />}
               <div className="sys-card-body">
-                <span className="tag">{statusLabel[s.status]}</span>
                 <h3>{s.nome}</h3>
                 <p className="muted">{s.categoria}</p>
                 <p>{s.resumo}</p>
@@ -44,7 +43,6 @@ export default function Sistemas() {
             <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-row sys-link">
               <h3>{s.nome}</h3>
               <p>{s.resumo}</p>
-              <span className={s.status === "no-ar" ? "tag" : "tag warn"}>{statusLabel[s.status]}</span>
             </Link>
           ))}
         </div>

@@ -4,16 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const groups = [
-  { titulo: "Geral", itens: [{ href: "/painel/", nome: "Visão geral" }, { href: "/painel/sistemas/", nome: "Sistemas" }] },
+  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }] },
   {
     titulo: "Financeiro",
     itens: [
-      { href: "/painel/faturamento/", nome: "Faturamento" },
-      { href: "/painel/custos/", nome: "Custos" },
-      { href: "/painel/impostos/", nome: "Impostos" },
+      { href: "/operacoes/faturamento/", nome: "Faturamento" },
+      { href: "/operacoes/custos/", nome: "Custos" },
+      { href: "/operacoes/impostos/", nome: "Impostos" },
     ],
   },
-  { titulo: "Empresa", itens: [{ href: "/painel/empresa/", nome: "Dados da empresa" }] },
+  { titulo: "Empresa", itens: [{ href: "/operacoes/empresa/", nome: "Dados da empresa" }] },
 ];
 
 export default function Sidebar() {

@@ -12,7 +12,7 @@ export default function Custos() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Custos</h1><p>Todos os custos da empresa, por item. Valores de exemplo, edite em src/app/painel/custos.</p></div>
+        <div><h1>Custos</h1><p>Todos os custos da empresa, por item. Valores de exemplo, edite em src/app/operacoes/custos.</p></div>
       </div>
       <div className="card">
         <table className="t">

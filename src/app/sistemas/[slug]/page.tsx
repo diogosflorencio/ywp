@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import BrowserFrame from "@/components/BrowserFrame";
-import { sistemas, statusLabel } from "@/lib/empresa";
+import { sistemas } from "@/lib/empresa";
 
 export const dynamicParams = false;
 
@@ -42,7 +42,6 @@ export default async function SistemaPage({ params }: { params: Promise<{ slug: 
             <p className="page-lead">{s.resumo}</p>
             <div className="hero-actions">
               {s.site && <a className="btn btn-primary" href={s.site} target="_blank" rel="noopener noreferrer">Abrir {s.nome}</a>}
-              <span className={noAr ? "tag" : "tag warn"} style={{ alignSelf: "center" }}>{statusLabel[s.status]}</span>
             </div>
           </div>
         </div>

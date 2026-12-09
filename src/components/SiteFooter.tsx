@@ -108,7 +108,7 @@ export default function SiteFooter() {
                   {sistemas.filter((s) => s.status === "no-ar").map((s) => <Link key={s.slug} href={`/sistemas/${s.slug}/`}>{s.nome}</Link>)}
                   <a href={`mailto:${empresa.suporte}`}>Suporte</a>
                   <a href={`mailto:${empresa.email}`}>Contato</a>
-                  <Link href="/painel/">Acesso interno</Link>
+                  <Link href="/operacoes/">Acesso interno</Link>
                 </nav>
                 <p className="sf-meta" data-i>
                   CNPJ: {empresa.cnpj}<br />
