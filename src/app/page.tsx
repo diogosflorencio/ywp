@@ -10,15 +10,35 @@ import Tour from "@/components/Tour";
 import { empresa, sistemas } from "@/lib/empresa";
 import { fazemos, setores, totalPessoas, trajetoria, valores } from "@/lib/historia";
 
+const org = `${empresa.url}/#empresa`;
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "Organization",
-  name: empresa.nomeCompleto,
-  alternateName: empresa.nome,
-  url: empresa.url,
-  email: empresa.email,
-  description: empresa.descricao,
-  founder: { "@type": "Person", name: "Diogo Florencio" },
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": org,
+      name: empresa.nomeCompleto,
+      alternateName: empresa.nome,
+      url: empresa.url,
+      logo: `${empresa.url}/logo.png`,
+      email: empresa.email,
+      taxID: empresa.cnpj,
+      description: empresa.descricao,
+      founder: { "@type": "Person", name: "Diogo Florencio" },
+      sameAs: [empresa.instagram],
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: empresa.suporte, availableLanguage: "Portuguese" },
+    },
+    { "@type": "WebSite", name: empresa.nomeCompleto, alternateName: empresa.nome, url: empresa.url, inLanguage: "pt-BR", publisher: { "@id": org } },
+    ...sistemas.filter((s) => s.site).map((s) => ({
+      "@type": "SoftwareApplication",
+      name: s.nome,
+      url: s.site,
+      description: s.resumo,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      publisher: { "@id": org },
+    })),
+  ],
 };
 
 const numeros = [
@@ -28,7 +48,7 @@ const numeros = [
   { v: 9, s: "", t: "modelos de loja", d: "prontos no Catallogo" },
   { v: 8, s: "", t: "segmentos atendidos", d: "com página própria no Agenndo" },
   { v: 0, s: "%", t: "de comissão", d: "sobre as vendas no Catallogo" },
-  { v: 24, s: "h", t: "no ar", d: "para o cliente agendar e comprar" },
+  { v: 24, s: "h", t: "no ar", d: "todos os sistemas disponíveis a qualquer momento" },
 ];
 
 const maiorSetor = Math.max(...setores.map((s) => s.pessoas));
@@ -57,6 +77,10 @@ export default function Home() {
               <a className="btn btn-primary" href="#empresa">Conhecer a YWP</a>
               <a className="btn" href="#contato">Falar com a gente</a>
             </div>
+            <p className="hero-produtos">
+              Somos a empresa do <a href="https://www.agenndo.com.br" target="_blank" rel="noopener">Agenndo</a>, de agendamento online, e do{" "}
+              <a href="https://catallogo.com.br" target="_blank" rel="noopener">Catallogo</a>, de catálogo e vendas.
+            </p>
           </div>
         </div>
         <a className="scroll-hint" href="#empresa" aria-label="Rolar para a próxima seção">Role para baixo</a>
@@ -98,7 +122,7 @@ export default function Home() {
           <div className="container">
             <Reveal>
               <p className="eyebrow">Trajetória</p>
-              <h2>Começou num caixa de restaurante</h2>
+              <h2>Começou atrás de um balcão</h2>
               <p className="sub">Diogo Florencio, fundador da YourWebPlace, não começou numa sala cheia de computadores. Começou vendo de perto o trabalho que um sistema simples resolveria.</p>
             </Reveal>
             <ol className="linha">

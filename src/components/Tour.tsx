@@ -3,7 +3,7 @@ import { useState } from "react";
 import { sistemas } from "@/lib/empresa";
 import BrowserFrame from "./BrowserFrame";
 
-const produtos = sistemas.filter((s) => s.prints.length > 0);
+const produtos = sistemas.filter((s) => s.site);
 
 // Passeio pelos produtos: escolhe o sistema e a tela, com a explicação ao lado.
 export default function Tour() {
@@ -27,7 +27,7 @@ export default function Tour() {
             {s.recursos.map((r) => (<div key={r.titulo}><dt>{r.titulo}</dt><dd>{r.texto}</dd></div>))}
           </dl>
           <div className="hero-actions">
-            {s.site && <a className="btn btn-primary" href={s.site} target="_blank" rel="noopener noreferrer">Abrir o {s.nome}</a>}
+            {s.site && <a className="btn btn-primary" href={s.site} target="_blank" rel="noopener">Abrir o {s.nome}</a>}
             <a className="btn" href={`/sistemas/${s.slug}/`}>Ver detalhes</a>
           </div>
         </div>

@@ -359,13 +359,13 @@ table.t tr:last-child td { border-bottom: 0; }
 .barras b { text-align: right; }
 
 /* trajetória */
-.linha { list-style: none; padding: 0; margin: 52px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+.linha { list-style: none; padding: 0; margin: 52px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 40px; }
 .linha li { border-top: 2px solid var(--border); padding: 26px 22px 0 0; position: relative; }
 .linha li::before { content: ""; position: absolute; top: -8px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
 .linha .ano { font-family: var(--font-display); font-size: 30px; font-weight: 800; color: var(--accent); }
 .linha h3 { font-size: 17px; margin: 8px 0 6px; }
 .linha p { font-size: 14.5px; color: var(--text-muted); }
-.valores { margin-top: 64px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.valores { margin-top: 64px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
 .valores > div { background: var(--bg-elev); padding: 24px; }
 .valores h3 { font-size: 18px; margin-bottom: 8px; }
 .valores p { font-size: 14.5px; color: var(--text-muted); }
@@ -442,10 +442,10 @@ table.t tr:last-child td { border-bottom: 0; }
   .peca-8 { grid-column: span 2; }
   .barras { grid-template-columns: 1fr; }
   .barras li { grid-template-columns: 140px 1fr 18px; }
-  .linha { grid-template-columns: 1fr; }
+  .linha { grid-template-columns: 1fr; row-gap: 0; }
   .linha li { border-top: 0; border-left: 2px solid var(--border); padding: 0 0 28px 24px; }
   .linha li::before { top: 8px; left: -8px; }
-  .valores { grid-template-columns: 1fr 1fr; }
+  .valores { grid-template-columns: 1fr; }
   .faz { grid-template-columns: minmax(0, 1fr); }
   .faz > div, .faz > div[class] { grid-column: auto; }
   .tour-corpo { grid-template-columns: minmax(0, 1fr); }
@@ -512,3 +512,10 @@ table.t tr:last-child td { border-bottom: 0; }
 .amostras div { width: 98px; font-size: 12px; color: var(--text-muted); }
 .amostras i { display: block; height: 54px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 6px; }
 @media (max-width: 900px) { .cenarios, .ficha-empresa { grid-template-columns: minmax(0, 1fr); } .dados div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* produtos citados no hero e no rodapé */
+.hero-produtos { margin-top: 22px; font-size: 14.5px; color: var(--text-muted); max-width: 34em; }
+.hero-produtos a { color: var(--text); font-weight: 700; text-underline-offset: 3px; }
+.hero-produtos a:hover { color: var(--accent); }
+.sf-produtos { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.sf-produtos a { color: inherit; text-underline-offset: 3px; }

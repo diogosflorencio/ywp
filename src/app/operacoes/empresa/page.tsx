@@ -54,10 +54,7 @@ export default function Empresa() {
             ["Geral", empresa.email],
             ["Suporte", empresa.suporte],
             ["Domínio", empresa.dominio],
-            ["Instagram", fora("https://www.instagram.com/ywpoficial", "@ywpoficial")],
-            ["Facebook", fora("https://www.facebook.com/ywpoficial", "ywpoficial")],
-            ["YouTube", fora("https://www.youtube.com/@ywpoficial", "@ywpoficial")],
-            ["LinkedIn", fora("https://www.linkedin.com/company/ywpoficial", "ywpoficial")],
+            ["Instagram", fora(empresa.instagram, empresa.instagramUsuario)],
           ]} />
         </div>
       </div>

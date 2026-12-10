@@ -7,7 +7,9 @@ export const empresa = {
   url: "https://yourwebplace.com.br",
   email: "ywp@yourwebplace.com.br",
   suporte: "suporte@yourwebplace.com.br",
-  cnpj: "a definir",
+  instagram: "https://www.instagram.com/ywp.oficial",
+  instagramUsuario: "@ywp.oficial",
+  cnpj: "64.901.792/0001-58",
   endereco: "a definir",
   descricao:
     "A YWP é uma empresa de tecnologia que cria e opera sistemas online. Cuidamos de produto, infraestrutura e suporte, do primeiro commit ao milésimo usuário.",
@@ -27,13 +29,13 @@ export type Sistema = {
   /** Números verificáveis no código dos produtos. */
   numeros: { valor: string; rotulo: string }[];
   recursos: { titulo: string; texto: string }[];
-  /** Prints reais (arquivos em /public/prints). */
+  /** Telas (arquivos em /public/prints). */
   prints: { src: string; legenda: string; w: number; h: number }[];
   stack: string[];
 };
 
-// Catallogo e Agenndo são produtos reais. Os demais são sistemas planejados,
-// listados como "Em desenvolvimento" para mostrar a direção da empresa.
+// Catallogo e Agenndo têm site próprio e telas reais. Os demais são sistemas
+// planejados, com telas ilustrativas.
 export const sistemas: Sistema[] = [
   {
     slug: "agenndo",
@@ -105,7 +107,10 @@ export const sistemas: Sistema[] = [
       { titulo: "Equipes e materiais", texto: "Controle de quem está em cada frente e do que foi consumido." },
       { titulo: "Funciona no celular", texto: "Preenchimento em campo, mesmo com internet fraca." },
     ],
-    prints: [],
+    prints: [
+      { src: "/prints/obrando-1.webp", legenda: "Painel das obras", w: 1600, h: 900 },
+      { src: "/prints/obrando-2.webp", legenda: "Diário de obra com fotos", w: 1600, h: 900 },
+    ],
     stack: ["Next.js", "Cloudflare"],
   },
   {
@@ -122,7 +127,10 @@ export const sistemas: Sistema[] = [
       { titulo: "Links de pagamento", texto: "Cobrança por link, Pix ou cartão." },
       { titulo: "Fluxo de caixa", texto: "Entradas, saídas e previsão em uma tela." },
     ],
-    prints: [],
+    prints: [
+      { src: "/prints/pagga-1.webp", legenda: "Resumo do mês", w: 1600, h: 900 },
+      { src: "/prints/pagga-2.webp", legenda: "Lista de cobranças", w: 1600, h: 900 },
+    ],
     stack: ["Next.js", "Cloudflare"],
   },
   {
@@ -139,7 +147,10 @@ export const sistemas: Sistema[] = [
       { titulo: "Chamada e presença", texto: "Registro rápido, direto do celular." },
       { titulo: "Mensalidades", texto: "Cobrança e controle de inadimplência." },
     ],
-    prints: [],
+    prints: [
+      { src: "/prints/turmma-1.webp", legenda: "Início da professora", w: 1600, h: 900 },
+      { src: "/prints/turmma-2.webp", legenda: "Chamada da turma", w: 1600, h: 900 },
+    ],
     stack: ["Next.js", "Cloudflare"],
   },
   {
@@ -156,7 +167,10 @@ export const sistemas: Sistema[] = [
       { titulo: "Estoque mínimo", texto: "Alerta automático antes de faltar mercadoria." },
       { titulo: "Inventário", texto: "Contagem pelo celular e conferência com o saldo do sistema." },
     ],
-    prints: [],
+    prints: [
+      { src: "/prints/estoquee-1.webp", legenda: "Visão geral do estoque", w: 1600, h: 900 },
+      { src: "/prints/estoquee-2.webp", legenda: "Produtos e saldos", w: 1600, h: 900 },
+    ],
     stack: ["Next.js", "Cloudflare"],
   },
   {
@@ -173,7 +187,10 @@ export const sistemas: Sistema[] = [
       { titulo: "Agenda por profissional", texto: "Horários, encaixes e confirmação pelo WhatsApp." },
       { titulo: "Financeiro", texto: "Recebimentos e repasses por profissional." },
     ],
-    prints: [],
+    prints: [
+      { src: "/prints/clinnica-1.webp", legenda: "Agenda por profissional", w: 1600, h: 900 },
+      { src: "/prints/clinnica-2.webp", legenda: "Ficha do paciente", w: 1600, h: 900 },
+    ],
     stack: ["Next.js", "Cloudflare"],
   },
   {
@@ -190,7 +207,10 @@ export const sistemas: Sistema[] = [
       { titulo: "Venda de ingressos", texto: "Pagamento por Pix ou cartão, com ingresso digital." },
       { titulo: "Controle de entrada", texto: "Leitura de QR Code e lista de presença em tempo real." },
     ],
-    prints: [],
+    prints: [
+      { src: "/prints/eventtos-1.webp", legenda: "Página do evento", w: 1600, h: 900 },
+      { src: "/prints/eventtos-2.webp", legenda: "Portaria em tempo real", w: 1600, h: 900 },
+    ],
     stack: ["Next.js", "Cloudflare"],
   },
 ];

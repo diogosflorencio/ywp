@@ -6,13 +6,13 @@ import { sistemas } from "@/lib/empresa";
 
 export const metadata: Metadata = {
   title: "Sistemas",
-  description: "Os sistemas da YWP: o que cada um faz, como funciona e em que fase está.",
+  description: "Conheça os sistemas da YWP: Agenndo (agendamento online), Catallogo (catálogo e vendas pelo WhatsApp) e outros produtos para a rotina de quem tem um negócio.",
   alternates: { canonical: "/sistemas/" },
 };
 
 export default function Sistemas() {
-  const destaque = sistemas.filter((s) => s.prints.length > 0);
-  const demais = sistemas.filter((s) => s.prints.length === 0);
+  const destaque = sistemas.filter((s) => s.site);
+  const demais = sistemas.filter((s) => !s.site);
   return (
     <>
       <SiteHeader />
@@ -38,11 +38,17 @@ export default function Sistemas() {
         </div>
 
         <h2 className="block-title">Outros sistemas</h2>
-        <div className="sys-list">
+        <div className="sys-big">
           {demais.map((s) => (
-            <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-row sys-link">
-              <h3>{s.nome}</h3>
-              <p>{s.resumo}</p>
+            <Link href={`/sistemas/${s.slug}/`} key={s.slug} className="sys-card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.prints[0].src} alt="" loading="lazy" />
+              <div className="sys-card-body">
+                <h3>{s.nome}</h3>
+                <p className="muted">{s.categoria}</p>
+                <p>{s.resumo}</p>
+                <span className="more">Ver detalhes</span>
+              </div>
             </Link>
           ))}
         </div>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import BrowserFrame from "@/components/BrowserFrame";
-import { sistemas } from "@/lib/empresa";
+import { empresa, sistemas } from "@/lib/empresa";
 
 export const dynamicParams = false;
 
@@ -20,6 +20,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `${s.nome}: ${s.categoria}`,
     description: s.resumo,
     alternates: { canonical: `/sistemas/${s.slug}/` },
+    openGraph: {
+      title: `${s.nome}: ${s.categoria}`,
+      description: s.resumo,
+      url: `/sistemas/${s.slug}/`,
+      siteName: "YourWebPlace",
+      locale: "pt_BR",
+      type: "website",
+      images: [{ url: s.prints[0].src, width: s.prints[0].w, height: s.prints[0].h, alt: `Tela do ${s.nome}` }],
+    },
+    twitter: { card: "summary_large_image", images: [s.prints[0].src] },
   };
 }
 
@@ -33,6 +43,23 @@ export default async function SistemaPage({ params }: { params: Promise<{ slug: 
   return (
     <>
       <SiteHeader />
+      {s.site && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              name: s.nome,
+              url: s.site,
+              description: s.descricao,
+              applicationCategory: "BusinessApplication",
+              operatingSystem: "Web",
+              publisher: { "@type": "Organization", name: empresa.nomeCompleto, url: empresa.url },
+            }),
+          }}
+        />
+      )}
       <main className="container page-top">
         <Link href="/sistemas/" className="back">Todos os sistemas</Link>
         <div className="sys-head">
@@ -41,7 +68,7 @@ export default async function SistemaPage({ params }: { params: Promise<{ slug: 
             <h1 className="page-title">{s.nome}</h1>
             <p className="page-lead">{s.resumo}</p>
             <div className="hero-actions">
-              {s.site && <a className="btn btn-primary" href={s.site} target="_blank" rel="noopener noreferrer">Abrir {s.nome}</a>}
+              {s.site && <a className="btn btn-primary" href={s.site} target="_blank" rel="noopener">Abrir {s.nome}</a>}
             </div>
           </div>
         </div>
