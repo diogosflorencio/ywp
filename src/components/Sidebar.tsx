@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const groups = [
-  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/assinaturas/", nome: "Assinaturas" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }] },
+  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/assinaturas/", nome: "Assinaturas" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }, { href: "/operacoes/planos/", nome: "Planos" }] },
   {
     titulo: "Financeiro",
     itens: [

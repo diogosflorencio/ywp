@@ -1,6 +1,7 @@
 // Todas as rotas /api/*. Fora do login e da sincronização agendada, só com sessão do operador.
 import { aConfirmar, calcular, proximoMes } from "./metricas";
 import { limparSite, padrao } from "../src/lib/site";
+import { lerQuadro, mudarQuadro } from "./planos";
 import { notasDoCliente, xmlDoCliente, sistemaDaChave } from "./clientes";
 import { conferirGoogle, criarSessao, encerrarSessao, lerSessao, loginConfigurado } from "./sessao";
 import { fontes, sincronizar } from "./sincronizar";
@@ -109,6 +110,12 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
       conectados: fontes(env).map((f) => f.slug),
       custosAConfirmar: aConfirmar(custos, new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7)).length,
     });
+  }
+
+  if (caminho === "planos" && metodo === "GET") return json(await lerQuadro(db));
+  if (rota[0] === "planos" && rota[1] && metodo === "POST") {
+    const problema = await mudarQuadro(db, rota[1], (await request.json().catch(() => ({}))) as Record<string, unknown>);
+    return problema ? erro(problema) : json(await lerQuadro(db));
   }
 
   if (caminho === "site" && metodo === "POST") {
