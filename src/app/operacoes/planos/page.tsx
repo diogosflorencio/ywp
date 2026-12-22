@@ -231,11 +231,6 @@ export default function Planejamento() {
     <>
       <div className="page-head">
         <div><h1>Planejamento</h1><p>Arraste os cartões entre as colunas. Clique em um para ver e editar.</p></div>
-        {novaColuna
-          ? <form onSubmit={async (e) => { e.preventDefault(); const nome = new FormData(e.currentTarget).get("nome"); if (nome) await mudar("coluna", { nome }); setNovaColuna(false); }}>
-              <input className="input" name="nome" autoFocus maxLength={60} placeholder="Nome e Enter" aria-label="Nome da nova coluna" onBlur={(e) => !e.target.value && setNovaColuna(false)} />
-            </form>
-          : <button type="button" className="btn" onClick={() => setNovaColuna(true)}>Nova coluna</button>}
       </div>
       {geral !== null && <div className="plano-geral"><span><b>{todas.filter((s) => s.feito).length}</b> de {todas.length} subtarefas feitas</span><Barra valor={geral} /></div>}
       {aviso && <div className="notice" role="alert">{aviso}</div>}
@@ -245,6 +240,11 @@ export default function Planejamento() {
           {quadro.colunas.map((col, i) => (
             <Lista key={col.id} coluna={col} i={i} total={quadro.colunas.length} cor={CORES[(col.id - 1) % CORES.length]!} cartoes={quadro.cartoes.filter((c) => c.coluna_id === col.id)} mudar={mudar} abrir={setAberto} />
           ))}
+          {novaColuna
+            ? <form className="nova-coluna" onSubmit={async (e) => { e.preventDefault(); const nome = new FormData(e.currentTarget).get("nome"); if (nome) await mudar("coluna", { nome }); setNovaColuna(false); }}>
+                <input className="input" name="nome" autoFocus maxLength={60} placeholder="Nome e Enter" aria-label="Nome da nova coluna" onBlur={(e) => !e.target.value && setNovaColuna(false)} onKeyDown={(e) => e.key === "Escape" && setNovaColuna(false)} />
+              </form>
+            : <button type="button" className="nova-coluna" onClick={() => setNovaColuna(true)}>+ Nova coluna</button>}
         </div>
         <DragOverlay dropAnimation={{ duration: 220, easing: "cubic-bezier(.2,.8,.3,1)", sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0.35" } } }) }}>
           {emMaos && <article className="cartao na-mao"><Face cartao={emMaos} /></article>}
