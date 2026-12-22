@@ -1,5 +1,7 @@
 // Todas as rotas /api/*. Fora do login e da sincronização agendada, só com sessão do operador.
-import { calcular } from "./metricas";
+import { aConfirmar, calcular, proximoMes } from "./metricas";
+import { limparSite, padrao } from "../src/lib/site";
+import { notasDoCliente, xmlDoCliente, sistemaDaChave } from "./clientes";
 import { conferirGoogle, criarSessao, encerrarSessao, lerSessao, loginConfigurado } from "./sessao";
 import { fontes, sincronizar } from "./sincronizar";
 import { cancelar, emitir, faltaParaEmitir, prontaParaConfirmar, rodada, xml } from "./notas";
@@ -27,6 +29,40 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
   const rota = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "").split("/").map(decodeURIComponent);
   const metodo = request.method;
   const caminho = rota.join("/");
+
+  // pública: o que o painel trocou na página inicial
+  if (caminho === "site" && metodo === "GET") {
+    const salvo = env.DB ? (await lerConfig(env.DB).catch(() => ({}) as Record<string, string | undefined>)).site : undefined;
+    return json(salvo ? limparSite(JSON.parse(salvo)) : padrao, 200, { "cache-control": "public, max-age=60" });
+  }
+
+  // os sistemas buscam as notas dos próprios clientes, de servidor para servidor, com a chave de cada um
+  if (rota[0] === "clientes" && metodo === "POST") {
+    const sistema = sistemaDaChave(env, request.headers.get("authorization"));
+    if (!sistema) return erro("Chave não aceita.", 401);
+    if (!env.DB) return erro("Banco do painel não configurado.", 503);
+    const corpo = (await request.json().catch(() => ({}))) as { email?: unknown; pagamento?: unknown };
+    const email = typeof corpo.email === "string" ? corpo.email.trim().toLowerCase() : "";
+    if (!email.includes("@")) return erro("Informe o e-mail do cliente.");
+    if (caminho === "clientes/notas") return json({ notas: await notasDoCliente(env.DB, sistema, email) });
+    if (caminho === "clientes/notas/xml") {
+      const conteudo = await xmlDoCliente(env, env.DB, sistema, email, String(corpo.pagamento ?? ""));
+      if (!conteudo) return erro("Nota não encontrada.", 404);
+      return new Response(conteudo, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "no-store" } });
+    }
+    return erro("Não encontrado", 404);
+  }
+
+  // o "Entrar com Google" em tela cheia volta por aqui, num formulário enviado pelo Google
+  if (caminho === "auth/google/retorno" && metodo === "POST") {
+    const voltar = (destino: string, cookie?: string) => new Response(null, { status: 303, headers: { location: destino, "cache-control": "no-store", ...(cookie ? { "set-cookie": cookie } : {}) } });
+    if (!loginConfigurado(env)) return voltar("/login/?erro=config");
+    const form = new URLSearchParams(await request.text());
+    const csrf = (request.headers.get("cookie") ?? "").split(/;\s*/).find((c) => c.startsWith("g_csrf_token="))?.slice("g_csrf_token=".length);
+    if (!csrf || csrf !== form.get("g_csrf_token")) return voltar("/login/?erro=tente");
+    const quem = await conferirGoogle(env, form.get("credential") ?? "", buscar);
+    return quem ? voltar("/operacoes/", await criarSessao(env, quem)) : voltar("/login/?erro=conta");
+  }
 
   // quem grava precisa vir da própria página
   const origem = request.headers.get("origin");
@@ -71,7 +107,14 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
       notasPendentes: faltaParaEmitir(env).length ? 0 : pagamentos.filter((p) => prontaParaConfirmar(env, p, porId.get(p.id), config)).length,
       sincronizacoes,
       conectados: fontes(env).map((f) => f.slug),
+      custosAConfirmar: aConfirmar(custos, new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7)).length,
     });
+  }
+
+  if (caminho === "site" && metodo === "POST") {
+    const site = limparSite(await request.json().catch(() => ({})));
+    await gravarConfig(db, "site", JSON.stringify(site));
+    return json(site);
   }
 
   if (caminho === "notas" && metodo === "GET") {
@@ -150,19 +193,36 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
     const mes = /^\d{4}-(0[1-9]|1[0-2])$/;
     const inicio = String(c.inicio ?? "");
     const fim = c.fim ? String(c.fim) : null;
+    const detalhes = String(c.detalhes ?? "").trim().slice(0, 500) || null;
     if (!nome || !categoria || !(valor > 0) || !["mensal", "anual", "unico"].includes(periodo) || !mes.test(inicio) || (fim && (!mes.test(fim) || fim < inicio))) {
       return erro("Preencha nome, categoria, valor, frequência e mês de início.");
     }
     if (c.id) {
-      await db.prepare("UPDATE custos SET nome = ?, categoria = ?, valor = ?, periodo = ?, inicio = ?, fim = ? WHERE id = ?")
-        .bind(nome, categoria, valor, periodo, inicio, fim, Number(c.id)).run();
+      await db.prepare("UPDATE custos SET nome = ?, categoria = ?, valor = ?, periodo = ?, inicio = ?, fim = ?, detalhes = ? WHERE id = ?")
+        .bind(nome, categoria, valor, periodo, inicio, fim, detalhes, Number(c.id)).run();
     } else {
-      await db.prepare("INSERT INTO custos (nome, categoria, valor, periodo, inicio, fim) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(nome, categoria, valor, periodo, inicio, fim).run();
+      await db.prepare("INSERT INTO custos (nome, categoria, valor, periodo, inicio, fim, detalhes) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(nome, categoria, valor, periodo, inicio, fim, detalhes).run();
+    }
+    return json({ ok: true });
+  }
+  if (rota[0] === "custos" && rota[1] && rota[2] === "confirmar" && metodo === "POST") {
+    const c = (await request.json().catch(() => ({}))) as { mes?: unknown; pago?: unknown; valor?: unknown };
+    const id = Number(rota[1]);
+    const mes = String(c.mes ?? "");
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return erro("Mês inválido.");
+    if (c.pago === false) {
+      // parou de pagar: vale até o mês anterior à cobrança que não houve
+      await db.prepare("UPDATE custos SET fim = ? WHERE id = ?").bind(proximoMes(mes, -1), id).run();
+    } else {
+      const valor = Math.round(Number(c.valor));
+      if (!(valor >= 0)) return erro("Valor inválido.");
+      await db.prepare("INSERT INTO custos_meses (custo_id, mes, valor) VALUES (?, ?, ?) ON CONFLICT (custo_id, mes) DO UPDATE SET valor = excluded.valor").bind(id, mes, valor).run();
     }
     return json({ ok: true });
   }
   if (rota[0] === "custos" && rota[1] && metodo === "DELETE") {
+    await db.prepare("DELETE FROM custos_meses WHERE custo_id = ?").bind(Number(rota[1])).run();
     await db.prepare("DELETE FROM custos WHERE id = ?").bind(Number(rota[1])).run();
     return json({ ok: true });
   }

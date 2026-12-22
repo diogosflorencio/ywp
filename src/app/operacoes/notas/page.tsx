@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import Fonte from "@/components/Fonte";
+import Pendencias from "./Pendencias";
 import { dia, metodos, reais } from "@/lib/format";
 import type { Nota } from "../../../../server/tipos";
 
@@ -99,7 +101,14 @@ export default function Notas() {
         <div><h1>Notas fiscais</h1><p>Uma NFS-e por pagamento recebido, no CNPJ da empresa.</p></div>
       </div>
 
-      {!pronto && <div className="notice">Para emitir, falta configurar: {emissor.falta.join(", ")}.</div>}
+      {!pronto && <Pendencias falta={emissor.falta} />}
+      <Fonte itens={[
+        ["A lista", "São os pagamentos que o Catallogo e o Agenndo entregam ao painel. Cada linha é um pagamento."],
+        ["Nome e CPF ou CNPJ", "O que o cliente informou no sistema em que pagou. Quem não informou aparece sem documento."],
+        ["Situação da nota", "Guardada no banco do painel, conforme a resposta do governo."],
+        ["Não precisa", "Só tira o pagamento da lista de pendências. Dá para reabrir. Não muda o imposto: ele é calculado sobre o que entrou, com ou sem nota."],
+        ["Clientes", "Cada cliente passa a ver no sistema dele as notas emitidas de verdade."],
+      ]} />
       {pronto && emissor.ambiente !== "producao" && <div className="notice">Modo de teste: as notas vão para o ambiente de testes do governo e não valem. Para valer, use NFSE_AMBIENTE=producao.</div>}
       {devolvidasComNota.length > 0 && <div className="notice">{devolvidasComNota.length} pagamento(s) devolvido(s) ainda têm nota emitida. Cancele a nota ou fale com a contabilidade.</div>}
       {aviso && <div className="notice" role="alert">{aviso}</div>}

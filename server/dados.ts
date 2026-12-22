@@ -18,7 +18,11 @@ export async function lerPagamento(db: Banco, id: string) {
 
 export const lerNotas = async (db: Banco) => (await db.prepare("SELECT * FROM notas").all<Nota>()).results;
 
-export const lerCustos = async (db: Banco) => (await db.prepare("SELECT * FROM custos ORDER BY categoria, nome").all<Custo>()).results;
+export async function lerCustos(db: Banco): Promise<Custo[]> {
+  const custos = (await db.prepare("SELECT * FROM custos ORDER BY categoria, nome").all<Custo>()).results;
+  const meses = (await db.prepare("SELECT * FROM custos_meses").all<{ custo_id: number; mes: string; valor: number }>()).results;
+  return custos.map((c) => ({ ...c, confirmados: Object.fromEntries(meses.filter((m) => m.custo_id === c.id).map((m) => [m.mes, m.valor])) }));
+}
 
 /** Último resumo de cada sistema. */
 export async function lerResumos(db: Banco): Promise<Resumo[]> {

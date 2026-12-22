@@ -35,13 +35,13 @@ export const valores = [
 ];
 
 export const fazemos = [
-  { titulo: "Descobrir", texto: "Entendemos o negócio, a rotina e onde o tempo está sendo perdido. Sai daqui um briefing que qualquer pessoa lê.", itens: ["Briefing", "Mapa do processo", "Protótipo"] },
-  { titulo: "Desenhar", texto: "Telas pensadas primeiro para o celular, com a cara de cada marca.", itens: ["Interface", "Identidade", "Teste de uso"] },
-  { titulo: "Programar", texto: "Sites, sistemas web, aplicativos e as integrações entre eles.", itens: ["Web", "Android", "APIs"] },
-  { titulo: "Guardar os dados", texto: "Modelagem de banco de dados, backups e acesso controlado.", itens: ["Bancos de dados", "Backups", "LGPD"] },
-  { titulo: "Colocar e manter no ar", texto: "Infraestrutura, domínio, e-mail, monitoramento e atualizações.", itens: ["Servidores", "Publicação", "Monitoramento"] },
-  { titulo: "Vender", texto: "Páginas que explicam o produto, pagamento online e assinaturas.", itens: ["Landing pages", "Pagamentos", "Assinaturas"] },
-  { titulo: "Organizar a gestão", texto: "Agenda, estoque, financeiro, equipes e relatórios no mesmo lugar.", itens: ["Financeiro", "Estoque", "Relatórios"] },
-  { titulo: "Automatizar", texto: "Aquela tarefa repetida todo dia vira um botão.", itens: ["Planilhas", "Scripts", "Documentos"] },
-  { titulo: "Atender", texto: "Suporte técnico e financeiro, com acompanhamento até resolver.", itens: ["Telefone", "WhatsApp", "E-mail", "Canais próprios"] },
+  { titulo: "Descobrir", texto: "Entendemos o negócio, a rotina e onde o tempo está sendo perdido. Sai daqui um briefing que qualquer pessoa lê.", entrega: "o problema escrito, o escopo e a ordem do que fazer primeiro.", itens: ["Briefing", "Mapa do processo", "Protótipo"] },
+  { titulo: "Desenhar", texto: "Telas pensadas primeiro para o celular, com a cara de cada marca.", entrega: "as telas navegáveis para aprovar antes de programar.", itens: ["Interface", "Identidade", "Teste de uso"] },
+  { titulo: "Programar", texto: "Sites, sistemas web, aplicativos e as integrações entre eles.", entrega: "versões que dá para usar e comentar, até a final.", itens: ["Web", "Android", "APIs"] },
+  { titulo: "Guardar os dados", texto: "Modelagem de banco de dados, backups e acesso controlado.", entrega: "cópias de segurança e acesso separado por pessoa.", itens: ["Bancos de dados", "Backups", "LGPD"] },
+  { titulo: "Colocar e manter no ar", texto: "Infraestrutura, domínio, e-mail, monitoramento e atualizações.", entrega: "endereço próprio, cadeado de segurança e avisos de falha.", itens: ["Servidores", "Publicação", "Monitoramento"] },
+  { titulo: "Vender", texto: "Páginas que explicam o produto, pagamento online e assinaturas.", entrega: "a página de venda e a cobrança já funcionando.", itens: ["Landing pages", "Pagamentos", "Assinaturas"] },
+  { titulo: "Organizar a gestão", texto: "Agenda, estoque, financeiro, equipes e relatórios no mesmo lugar.", entrega: "painéis com o que entrou, saiu e está pendente.", itens: ["Financeiro", "Estoque", "Relatórios"] },
+  { titulo: "Automatizar", texto: "Aquela tarefa repetida todo dia vira um botão.", entrega: "a tarefa rodando sozinha, com registro do que foi feito.", itens: ["Planilhas", "Scripts", "Documentos"] },
+  { titulo: "Atender", texto: "Suporte técnico e financeiro, com acompanhamento até resolver.", entrega: "um canal para chamar e o retorno até resolver.", itens: ["Telefone", "WhatsApp", "E-mail", "Canais próprios"] },
 ];

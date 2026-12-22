@@ -1,11 +1,12 @@
 // Banco de verdade (SQLite em memória), com a mesma interface usada do D1.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { Banco, Comando } from "../server/tipos";
 
 export function bancoDeTeste(): Banco {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_painel.sql", import.meta.url), "utf8"));
+  const pasta = new URL("../migrations/", import.meta.url);
+  for (const arquivo of readdirSync(pasta).sort()) db.exec(readFileSync(new URL(arquivo, pasta), "utf8"));
   const comando = (sql: string, valores: unknown[] = []): Comando => {
     const args = () => valores as (string | number | null)[];
     return {

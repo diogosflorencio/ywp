@@ -54,6 +54,8 @@ export default function Impostos() {
         receitaInicial={d.mes.receita / 100}
         acumulado={d.impostos.noAno / 100}
         limiteInicial={d.impostos.limiteAnual / 100}
+        custos={d.custos.mensal / 100}
+        taxas={d.mes.taxas / 100}
       />
     </>
   );

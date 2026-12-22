@@ -19,7 +19,25 @@ export const proximoMes = (mes: string, n = 1) => {
 export function custoNoMes(c: Custo, mes: string): number {
   if (c.periodo === "unico") return c.inicio === mes ? c.valor : 0;
   if (mes < c.inicio || (c.fim && mes > c.fim)) return 0;
-  return c.periodo === "anual" ? Math.round(c.valor / 12) : c.valor;
+  // vale o que foi confirmado; sem confirmação, o valor cadastrado
+  if (c.periodo === "mensal") return c.confirmados?.[mes] ?? c.valor;
+  return Math.round((c.confirmados?.[cobrancaAnual(c, mes)] ?? c.valor) / 12);
+}
+
+/** O mês da última renovação anual até `mes`. */
+export function cobrancaAnual(c: Custo, mes: string): string {
+  const aniversario = `${mes.slice(0, 4)}-${c.inicio.slice(5)}`;
+  return aniversario <= mes ? aniversario : `${Number(mes.slice(0, 4)) - 1}-${c.inicio.slice(5)}`;
+}
+
+/** Cobranças que já deveriam ter acontecido e ainda não foram confirmadas. A primeira conta como feita. */
+export function aConfirmar(custos: Custo[], mes: string) {
+  return custos.flatMap((c) => {
+    if (c.periodo === "unico") return [];
+    const cobranca = c.periodo === "mensal" ? mes : cobrancaAnual(c, mes);
+    if (cobranca <= c.inicio || (c.fim && cobranca > c.fim) || c.confirmados?.[cobranca] !== undefined) return [];
+    return [{ custo: c, mes: cobranca }];
+  });
 }
 
 const soma = (lista: number[]) => lista.reduce((a, b) => a + b, 0);

@@ -10,6 +10,7 @@ export type Dados = Painel & {
   sincronizacoes: { sistema: string; quando: string; erro: string | null }[];
   conectados: string[];
   notasPendentes: number;
+  custosAConfirmar: number;
 };
 
 const Contexto = createContext<{ dados: Dados; recarregar: () => Promise<void> } | null>(null);

@@ -5,13 +5,13 @@ import { Donut, RankBars } from "@/components/Charts";
 import { usePainel } from "@/components/Painel";
 import { api } from "@/lib/api";
 import { brl, mesCurto, reais } from "@/lib/format";
-import { custoNoMes } from "../../../../server/metricas";
+import { aConfirmar, custoNoMes } from "../../../../server/metricas";
 import type { Custo } from "../../../../server/tipos";
 
 const CORES = ["#b49cff", "#ffb454", "#5fc9ff", "#ff7a8a", "#6fe3b2"];
 const PERIODOS = { mensal: "Todo mês", anual: "Uma vez por ano", unico: "Uma vez só" } as const;
 const mesHoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
-const vazio = () => ({ id: 0, nome: "", categoria: "Infraestrutura", valor: "", periodo: "mensal", inicio: mesHoje(), fim: "" });
+const vazio = () => ({ id: 0, nome: "", categoria: "Infraestrutura", valor: "", periodo: "mensal", inicio: mesHoje(), fim: "", detalhes: "" });
 
 export default function Custos() {
   const { recarregar } = usePainel();
@@ -44,6 +44,13 @@ export default function Custos() {
   }
 
   const mes = mesHoje();
+  const pendentes = aConfirmar(custos ?? [], mes);
+  const confirmar = (c: Custo, quando: string) => {
+    const resposta = window.prompt(`Quanto foi pago de "${c.nome}" em ${mesCurto(quando)}? (R$, já com IOF)`, (c.valor / 100).toFixed(2).replace(".", ","));
+    if (resposta === null) return;
+    const valor = Math.round(Number(resposta.replace(/\./g, "").replace(",", ".")) * 100);
+    void agir(() => api(`custos/${c.id}/confirmar`, { method: "POST", body: { mes: quando, pago: true, valor } }));
+  };
   const noMes = (custos ?? []).map((c) => ({ ...c, mensal: custoNoMes(c, mes) / 100 }));
   const total = noMes.reduce((a, c) => a + c.mensal, 0);
   const categorias = [...new Set(noMes.map((c) => c.categoria))]
@@ -63,6 +70,19 @@ export default function Custos() {
       <div className="page-head">
         <div><h1>Custos</h1><p>Tudo o que a empresa paga, convertido para valor mensal.</p></div>
       </div>
+
+      {pendentes.length > 0 && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <h3>Confirme as cobranças que se repetem</h3>
+          {pendentes.map(({ custo: c, mes: quando }) => (
+            <div key={c.id} className="confirmar">
+              <span><b>{c.nome}</b> em {mesCurto(quando)}, previsto {reais(c.valor)}</span>
+              <button type="button" className="btn btn-pequeno" onClick={() => confirmar(c, quando)}>Paguei</button>
+              <button type="button" className="btn btn-pequeno" onClick={() => window.confirm(`Encerrar "${c.nome}"? Ele deixa de contar a partir de ${mesCurto(quando)}.`) && agir(() => api(`custos/${c.id}/confirmar`, { method: "POST", body: { mes: quando, pago: false } }))}>Não pago mais</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="kpis">
         <div className="card kpi"><div className="label">Neste mês</div><div className="value">{brl(total)}</div></div>
@@ -88,6 +108,7 @@ export default function Custos() {
           <div className="field"><label htmlFor="custo-inicio">Começou em</label><input {...campo("inicio")} type="month" required /></div>
           <div className="field"><label htmlFor="custo-fim">Parou em (se parou)</label><input {...campo("fim")} type="month" /></div>
         </div>
+        <div className="field"><label htmlFor="custo-detalhes">Detalhes</label><textarea id="custo-detalhes" className="input" rows={2} maxLength={500} placeholder="Cobrado em dólar; com IOF fica em torno de..." value={form.detalhes} onChange={(e) => setForm({ ...form, detalhes: e.target.value })} /></div>
         <datalist id="categorias">{["Infraestrutura", "Domínios", "Ferramentas", "Serviços", "Marketing", "Impostos fixos"].map((c) => <option key={c} value={c} />)}</datalist>
         {erro && <div className="notice" role="alert">{erro}</div>}
         <div className="acoes">
@@ -102,11 +123,13 @@ export default function Custos() {
           <tbody>
             {noMes.map((c) => (
               <tr key={c.id}>
-                <td>{c.nome}</td><td>{c.categoria}</td><td>{PERIODOS[c.periodo]}</td>
+                <td>{c.nome}{c.detalhes ? <><br /><small className="detalhe">{c.detalhes}</small></> : null}
+                  {Object.keys(c.confirmados ?? {}).length > 0 && <details className="historico"><summary>Histórico</summary>{Object.entries(c.confirmados!).sort().reverse().map(([m, v]) => <div key={m}>{mesCurto(m)}: {reais(v)}</div>)}</details>}
+                </td><td>{c.categoria}</td><td>{PERIODOS[c.periodo]}</td>
                 <td>{mesCurto(c.inicio)}{c.fim ? ` até ${mesCurto(c.fim)}` : ""}</td>
                 <td className="num">{reais(c.valor)}</td><td className="num">{brl(c.mensal)}</td>
                 <td className="acoes">
-                  <button type="button" className="btn btn-pequeno" onClick={() => setForm({ id: c.id, nome: c.nome, categoria: c.categoria, valor: (c.valor / 100).toFixed(2).replace(".", ","), periodo: c.periodo, inicio: c.inicio, fim: c.fim ?? "" })}>Editar</button>
+                  <button type="button" className="btn btn-pequeno" onClick={() => setForm({ id: c.id, nome: c.nome, categoria: c.categoria, valor: (c.valor / 100).toFixed(2).replace(".", ","), periodo: c.periodo, inicio: c.inicio, fim: c.fim ?? "", detalhes: c.detalhes ?? "" })}>Editar</button>
                   <button type="button" className="btn btn-pequeno" onClick={() => window.confirm(`Apagar "${c.nome}"? O histórico dele some dos meses anteriores. Se só parou de pagar, edite e preencha "Parou em".`) && agir(() => api(`custos/${c.id}`, { method: "DELETE" }))}>Apagar</button>
                 </td>
               </tr>

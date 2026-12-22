@@ -3,12 +3,12 @@ import Sky from "@/components/Sky";
 import SiteFooter from "@/components/SiteFooter";
 import Logo from "@/components/Logo";
 import Reveal from "@/components/Reveal";
-import CountUp from "@/components/CountUp";
+import Mosaico from "@/components/Mosaico";
 import SystemShot from "@/components/SystemShot";
-import Predio from "@/components/Predio";
+import Planta from "@/components/Planta";
 import Tour from "@/components/Tour";
 import { empresa, sistemas } from "@/lib/empresa";
-import { fazemos, setores, totalPessoas, trajetoria, valores } from "@/lib/historia";
+import { fazemos, trajetoria, valores } from "@/lib/historia";
 
 const org = `${empresa.url}/#empresa`;
 const jsonLd = {
@@ -40,18 +40,6 @@ const jsonLd = {
     })),
   ],
 };
-
-const numeros = [
-  { v: sistemas.length, s: "", t: "sistemas próprios", d: "do catálogo online ao controle de obra" },
-  { v: totalPessoas, s: "", t: "pessoas na equipe", d: `divididas em ${setores.length} setores` },
-  { v: 2026 - 2015, s: "", t: "anos desde a primeira ideia", d: "que surgiu em 2015" },
-  { v: 9, s: "", t: "modelos de loja", d: "prontos no Catallogo" },
-  { v: 8, s: "", t: "segmentos atendidos", d: "com página própria no Agenndo" },
-  { v: 0, s: "%", t: "de comissão", d: "sobre as vendas no Catallogo" },
-  { v: 24, s: "h", t: "no ar", d: "todos os sistemas disponíveis a qualquer momento" },
-];
-
-const maiorSetor = Math.max(...setores.map((s) => s.pessoas));
 
 export default function Home() {
   return (
@@ -94,27 +82,7 @@ export default function Home() {
                 Todo negócio tem uma tarefa que rouba o dia. <em>A gente transforma essa tarefa em sistema</em> e depois cuida dele junto com você.
               </p>
             </Reveal>
-            <div className="mosaico">
-              {numeros.map((n, i) => (
-                <Reveal key={n.t} delay={(i % 4) * 70} className={`peca peca-${i + 1}`}>
-                  <strong><CountUp to={n.v} suffix={n.s} /></strong>
-                  <span>{n.t}</span>
-                  <small>{n.d}</small>
-                </Reveal>
-              ))}
-              <Reveal delay={210} className="peca peca-8">
-                <span>Pessoas por setor</span>
-                <ul className="barras">
-                  {[...setores].sort((a, b) => b.pessoas - a.pessoas).map((s) => (
-                    <li key={s.nome}>
-                      <em>{s.nome}</em>
-                      <div><i style={{ width: `${(s.pessoas / maiorSetor) * 100}%`, background: s.cor }} /></div>
-                      <b>{s.pessoas}</b>
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
-            </div>
+            <Mosaico />
           </div>
         </section>
 
@@ -158,6 +126,7 @@ export default function Home() {
                 <Reveal key={f.titulo} delay={(i % 3) * 70} className={`faz-item faz-${i + 1}`}>
                   <h3>{f.titulo}</h3>
                   <p>{f.texto}</p>
+                  <p className="faz-entrega">Você recebe: {f.entrega}</p>
                   <ul>{f.itens.map((x) => <li key={x}>{x}</li>)}</ul>
                 </Reveal>
               ))}
@@ -201,10 +170,10 @@ export default function Home() {
           <div className="container">
             <Reveal>
               <p className="eyebrow">Equipe</p>
-              <h2>O prédio da YWP</h2>
-              <p className="sub">Cada andar é um setor. Cada janela acesa é uma pessoa trabalhando nele.</p>
+              <h2>A YWP por setores</h2>
+              <p className="sub">Um mapa ilustrado: cada sala é um setor. Escolha uma para ver o que se faz ali.</p>
             </Reveal>
-            <Predio />
+            <Planta />
           </div>
         </section>
       </main>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { empresa, sistemas } from "@/lib/empresa";
-import { setores, totalPessoas, trajetoria, valores } from "@/lib/historia";
+import { Redes, TabelaSetores, TotalPessoas } from "./DoSite";
+import { trajetoria, valores } from "@/lib/historia";
 
 function Dados({ linhas }: { linhas: [string, React.ReactNode][] }) {
   return <dl className="dados">{linhas.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
@@ -32,7 +33,7 @@ export default function Empresa() {
         <div className="capa-numeros">
           <div><b>2015</b><span>primeira ideia</span></div>
           <div><b>{sistemas.length}</b><span>sistemas</span></div>
-          <div><b>{totalPessoas}</b><span>pessoas</span></div>
+          <div><TotalPessoas /><span>pessoas</span></div>
         </div>
       </div>
 
@@ -54,8 +55,8 @@ export default function Empresa() {
             ["Geral", empresa.email],
             ["Suporte", empresa.suporte],
             ["Domínio", empresa.dominio],
-            ["Instagram", fora(empresa.instagram, empresa.instagramUsuario)],
-          ]} />
+                      ]} />
+          <Redes />
         </div>
       </div>
 
@@ -78,18 +79,7 @@ export default function Empresa() {
 
       <div className="card table-wrap" style={{ marginBottom: 14 }}>
         <h3>Setores</h3>
-        <table className="t">
-          <thead><tr><th>Setor</th><th className="num">Pessoas</th><th>Responsabilidades</th></tr></thead>
-          <tbody>
-            {setores.map((s) => (
-              <tr key={s.nome}>
-                <td><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, background: s.cor, marginRight: 8 }} />{s.nome}</td>
-                <td className="num">{s.pessoas}</td>
-                <td>{s.faz.join(", ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TabelaSetores />
       </div>
 
       <div className="ficha-empresa">

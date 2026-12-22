@@ -85,6 +85,9 @@ export type Custo = {
   periodo: "mensal" | "anual" | "unico";
   inicio: string;
   fim: string | null;
+  detalhes?: string | null;
+  /** Cobranças confirmadas: mês (AAAA-MM) para o valor pago. */
+  confirmados?: Record<string, number>;
 };
 
 export type Resumo = {

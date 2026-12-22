@@ -10,7 +10,7 @@ const cenarios = [
   { nome: "Simples, Anexo III", aliquota: 6, nota: "Com Fator R de 28%. Soma INSS e IR do pró-labore." },
 ];
 
-export default function Calculadora({ receitaInicial, acumulado, historico, meses, limiteInicial = 81000 }: { receitaInicial: number; acumulado: number; historico: number[]; meses: string[]; limiteInicial?: number }) {
+export default function Calculadora({ receitaInicial, acumulado, historico, meses, limiteInicial = 81000, custos = 0, taxas = 0 }: { receitaInicial: number; acumulado: number; historico: number[]; meses: string[]; limiteInicial?: number; custos?: number; taxas?: number }) {
   const [receita, setReceita] = useState(receitaInicial);
   const [escolhido, setEscolhido] = useState(2);
   const [limite, setLimite] = useState(limiteInicial);
@@ -23,7 +23,8 @@ export default function Calculadora({ receitaInicial, acumulado, historico, mese
   const fatias = [
     { nome: "Imposto", valor: imposto, cor: "#ff7a8a" },
     { nome: "INSS do pró-labore", valor: inss, cor: "#ffb454" },
-    { nome: "Sobra para a empresa", valor: Math.max(0, receita - total), cor: "#6fe3b2" },
+    { nome: "Custos e taxas do mês", valor: custos + taxas, cor: "#5fc9ff" },
+    { nome: "Sobra", valor: Math.max(0, receita - total - custos - taxas), cor: "#6fe3b2" },
   ];
 
   return (
@@ -59,6 +60,7 @@ export default function Calculadora({ receitaInicial, acumulado, historico, mese
             ))}
             {proLabore > 0 && <tr><td colSpan={2}>Pró-labore mínimo para o Fator R (28%)</td><td className="num">{brl(proLabore)}</td></tr>}
           </tbody></table>
+          <p className="nota-rodape">Custos vêm do que está cadastrado em Custos. Falta descontar o IR do pró-labore, que depende do valor.</p>
         </div>
 
         <div className="card">
@@ -95,10 +97,12 @@ export default function Calculadora({ receitaInicial, acumulado, historico, mese
           <h3>Rotina fiscal</h3>
           <ol className="passos">
             <li><b>A cada venda</b><div>Emitir a nota<span>NFS-e no emissor nacional, pelo CNPJ da empresa.</span></div></li>
-            <li><b>Todo mês</b><div>Fechar o faturamento<span>Conferir extrato, notas emitidas e reembolsos.</span></div></li>
-            <li><b>Dia 20</b><div>Pagar o DAS<span>Guia do Simples referente ao mês anterior.</span></div></li>
-            <li><b>Dia 20</b><div>INSS do pró-labore<span>Guia gerada pela contabilidade.</span></div></li>
-            <li><b>Março</b><div>Declaração anual<span>Entrega da empresa, depois o IR da pessoa física.</span></div></li>
+            <li><b>Todo mês</b><div>Fechar o faturamento<span>Conferir extrato, notas e reembolsos. O imposto vale sobre tudo o que entrou.</span></div></li>
+            <li><b>Dia 20</b><div>Pagar o DAS<span>É a guia única do Simples Nacional, sobre o faturamento do mês anterior.</span></div></li>
+            <li><b>Dia 20</b><div>INSS do pró-labore<span>Pró-labore é o salário do sócio. A empresa recolhe 11% dele para a previdência, em guia feita pela contabilidade.</span></div></li>
+            <li><b>Até março</b><div>Declaração anual da empresa<span>No Simples, é a DEFIS.</span></div></li>
+            <li><b>Março a maio</b><div>Imposto de Renda pessoa física<span>A sua declaração, separada da empresa.</span></div></li>
+            <li><b>Enquanto receber no CPF</b><div>Carnê-leão<span>Recebimento de pessoas físicas no CPF pode exigir guia mensal. Confirme com um contador o quanto antes.</span></div></li>
           </ol>
         </div>
       </div>
