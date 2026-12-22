@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { empresa, sistemas } from "@/lib/empresa";
-import { REDES, type Rede } from "@/lib/site";
+import { REDES, textoDe, type Rede } from "@/lib/site";
 import { useSite } from "@/lib/useSite";
 
 const ICONES: Record<Rede, string> = {
@@ -18,7 +18,10 @@ const ICONES: Record<Rede, string> = {
 // Rodapé no mesmo desenho do Agenndo e do Catallogo: imagem em tela cheia,
 // zoom suave no scroll, véu escuro e texto que entra ao aparecer.
 export default function SiteFooter() {
-  const { redes } = useSite();
+  const site = useSite();
+  const { redes } = site;
+  const email = textoDe(site, "email");
+  const suporte = textoDe(site, "suporte");
   const rootRef = useRef<HTMLElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
@@ -75,7 +78,7 @@ export default function SiteFooter() {
                 <h3 className="sf-title">Sua ideia tem lugar aqui.</h3>
                 <p className="sf-text">Do primeiro rascunho ao suporte, com a mesma equipe.</p>
                 <div className="sf-actions">
-                  <a className="sf-btn" href={`mailto:${empresa.email}`}>Falar com a YWP</a>
+                  <a className="sf-btn" href={`mailto:${email}`}>Falar com a YWP</a>
                   <a className="sf-link" href="/sistemas/">Ver sistemas</a>
                 </div>
                 <div className="sf-social">
@@ -98,10 +101,10 @@ export default function SiteFooter() {
               </nav>
               <div className="sf-col">
                 <h4>Contato</h4>
-                <a href={`mailto:${empresa.email}`}>{empresa.email}</a>
-                <a href={`mailto:${empresa.suporte}`}>{empresa.suporte}</a>
+                <a href={`mailto:${email}`}>{email}</a>
+                <a href={`mailto:${suporte}`}>{suporte}</a>
                 <span>CNPJ: {empresa.cnpj}</span>
-                <span>Endereço: {empresa.endereco}</span>
+                <span>Endereço: {textoDe(site, "endereco")}</span>
               </div>
             </div>
 

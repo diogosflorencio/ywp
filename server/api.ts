@@ -1,6 +1,7 @@
 // Todas as rotas /api/*. Fora do login e da sincronização agendada, só com sessão do operador.
 import { aConfirmar, calcular, proximoMes } from "./metricas";
 import { limparSite, padrao } from "../src/lib/site";
+import { limparFicha } from "../src/lib/ficha";
 import { lerQuadro, mudarQuadro } from "./planos";
 import { notasDoCliente, xmlDoCliente, sistemaDaChave } from "./clientes";
 import { conferirGoogle, criarSessao, encerrarSessao, lerSessao, loginConfigurado } from "./sessao";
@@ -16,6 +17,11 @@ const json = (dados: unknown, status = 200, headers: Record<string, string> = {}
     headers: { "content-type": "application/json", "cache-control": "no-store", ...headers },
   });
 const erro = (mensagem: string, status = 400) => json({ erro: mensagem }, status);
+/** O corpo em JSON, sempre um objeto. */
+const corpoDe = async (request: Request): Promise<object> => {
+  const c: unknown = await request.json().catch(() => null);
+  return c && typeof c === "object" && !Array.isArray(c) ? c : {};
+};
 const resposta = (r: { ok: boolean; erro?: string }) => (r.ok ? json({ ok: true }) : erro(r.erro ?? "Não deu certo."));
 
 const mascarar = (doc: string | null) => {
@@ -27,7 +33,12 @@ const mascarar = (doc: string | null) => {
 
 export async function atender(request: Request, env: Env, buscar: typeof fetch = fetch): Promise<Response> {
   const url = new URL(request.url);
-  const rota = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "").split("/").map(decodeURIComponent);
+  let rota: string[];
+  try {
+    rota = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "").split("/").map(decodeURIComponent);
+  } catch {
+    return erro("Endereço inválido.");
+  }
   const metodo = request.method;
   const caminho = rota.join("/");
 
@@ -42,7 +53,7 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
     const sistema = sistemaDaChave(env, request.headers.get("authorization"));
     if (!sistema) return erro("Chave não aceita.", 401);
     if (!env.DB) return erro("Banco do painel não configurado.", 503);
-    const corpo = (await request.json().catch(() => ({}))) as { email?: unknown; pagamento?: unknown };
+    const corpo = (await corpoDe(request)) as { email?: unknown; pagamento?: unknown };
     const email = typeof corpo.email === "string" ? corpo.email.trim().toLowerCase() : "";
     if (!email.includes("@")) return erro("Informe o e-mail do cliente.");
     if (caminho === "clientes/notas") return json({ notas: await notasDoCliente(env.DB, sistema, email) });
@@ -74,7 +85,7 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
   }
   if (caminho === "auth/google" && metodo === "POST") {
     if (!loginConfigurado(env)) return erro("Login ainda não configurado", 503);
-    const { credential } = (await request.json().catch(() => ({}))) as { credential?: string };
+    const { credential } = (await corpoDe(request)) as { credential?: string };
     const email = credential ? await conferirGoogle(env, credential, buscar) : null;
     if (!email) return erro("Essa conta não tem acesso.", 401);
     return json({ ok: true }, 200, { "set-cookie": await criarSessao(env, email) });
@@ -114,12 +125,19 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
 
   if (caminho === "planos" && metodo === "GET") return json(await lerQuadro(db));
   if (rota[0] === "planos" && rota[1] && metodo === "POST") {
-    const problema = await mudarQuadro(db, rota[1], (await request.json().catch(() => ({}))) as Record<string, unknown>);
+    const problema = await mudarQuadro(db, rota[1], (await corpoDe(request)) as Record<string, unknown>);
     return problema ? erro(problema) : json(await lerQuadro(db));
   }
 
+  if (caminho === "empresa" && metodo === "GET") return json(limparFicha(JSON.parse((await lerConfig(db)).empresa ?? "{}")));
+  if (caminho === "empresa" && metodo === "POST") {
+    const ficha = limparFicha(await corpoDe(request));
+    await gravarConfig(db, "empresa", JSON.stringify(ficha));
+    return json(ficha);
+  }
+
   if (caminho === "site" && metodo === "POST") {
-    const site = limparSite(await request.json().catch(() => ({})));
+    const site = limparSite(await corpoDe(request));
     await gravarConfig(db, "site", JSON.stringify(site));
     return json(site);
   }
@@ -168,7 +186,7 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
       });
     }
     if (metodo !== "POST") return erro("Não encontrado", 404);
-    const corpo = (await request.json().catch(() => ({}))) as { semIdentificar?: boolean; motivo?: string };
+    const corpo = (await corpoDe(request)) as { semIdentificar?: boolean; motivo?: string };
 
     if (acao === "emitir") return resposta(await emitir(env, db, pagamento, { semIdentificar: corpo.semIdentificar === true }));
     if (acao === "cancelar") {
@@ -192,7 +210,7 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
 
   if (caminho === "custos" && metodo === "GET") return json({ custos: await lerCustos(db) });
   if (caminho === "custos" && metodo === "POST") {
-    const c = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const c = (await corpoDe(request)) as Record<string, unknown>;
     const nome = String(c.nome ?? "").trim().slice(0, 80);
     const categoria = String(c.categoria ?? "").trim().slice(0, 40);
     const valor = Math.round(Number(c.valor));
@@ -214,7 +232,7 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
     return json({ ok: true });
   }
   if (rota[0] === "custos" && rota[1] && rota[2] === "confirmar" && metodo === "POST") {
-    const c = (await request.json().catch(() => ({}))) as { mes?: unknown; pago?: unknown; valor?: unknown };
+    const c = (await corpoDe(request)) as { mes?: unknown; pago?: unknown; valor?: unknown };
     const id = Number(rota[1]);
     const mes = String(c.mes ?? "");
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return erro("Mês inválido.");
@@ -235,7 +253,7 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
   }
 
   if (caminho === "config" && metodo === "POST") {
-    const c = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const c = (await corpoDe(request)) as Record<string, unknown>;
     if (c.aliquota !== undefined) {
       const v = Number(c.aliquota);
       if (!(v >= 0 && v <= 100)) return erro("Alíquota inválida.");

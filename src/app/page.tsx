@@ -5,10 +5,11 @@ import Logo from "@/components/Logo";
 import Reveal from "@/components/Reveal";
 import Mosaico from "@/components/Mosaico";
 import SystemShot from "@/components/SystemShot";
+import Historia from "@/components/Historia";
 import Planta from "@/components/Planta";
 import Tour from "@/components/Tour";
 import { empresa, sistemas } from "@/lib/empresa";
-import { fazemos, trajetoria, valores } from "@/lib/historia";
+import { fazemos } from "@/lib/historia";
 
 const org = `${empresa.url}/#empresa`;
 const jsonLd = {
@@ -93,25 +94,7 @@ export default function Home() {
               <h2>Começou atrás de um balcão</h2>
               <p className="sub">Diogo Florencio, fundador da YourWebPlace, não começou numa sala cheia de computadores. Começou vendo de perto o trabalho que um sistema simples resolveria.</p>
             </Reveal>
-            <ol className="linha">
-              {trajetoria.map((t, i) => (
-                <li key={t.ano}>
-                  <Reveal delay={i * 60}>
-                    <span className="ano">{t.ano}</span>
-                    <h3>{t.titulo}</h3>
-                    <p>{t.texto}</p>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-            <div className="valores">
-              {valores.map((v) => (
-                <div key={v.titulo}>
-                  <h3>{v.titulo}</h3>
-                  <p>{v.texto}</p>
-                </div>
-              ))}
-            </div>
+            <Historia />
           </div>
         </section>
 

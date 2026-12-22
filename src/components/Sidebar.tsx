@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const groups = [
-  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/assinaturas/", nome: "Assinaturas" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }, { href: "/operacoes/planos/", nome: "Planos" }] },
+  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/assinaturas/", nome: "Assinaturas" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }, { href: "/operacoes/planos/", nome: "Planejamento" }] },
   {
     titulo: "Financeiro",
     itens: [
@@ -14,7 +14,7 @@ const groups = [
       { href: "/operacoes/impostos/", nome: "Impostos" },
     ],
   },
-  { titulo: "Empresa", itens: [{ href: "/operacoes/empresa/", nome: "A empresa" }, { href: "/operacoes/site/", nome: "Página inicial" }] },
+  { titulo: "Empresa", itens: [{ href: "/operacoes/empresa/", nome: "A empresa" }] },
 ];
 
 export default function Sidebar() {

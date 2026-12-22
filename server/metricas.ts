@@ -62,7 +62,7 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
   const aliquota = Number(config.aliquota_imposto ?? 6);
   const limiteAnual = Number(config.limite_anual ?? 8_100_000);
 
-  const porMes = meses.map((mes) => {
+  const resumirMes = (mes: string) => {
     const doMes = validos.filter((p) => mesDe(p.data) === mes);
     const receita = soma(doMes.map(liquido));
     const taxas = soma(doMes.map((p) => p.taxa ?? 0));
@@ -77,8 +77,14 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
       sobra: receita - taxas - imposto - gastos,
       pagamentos: doMes.filter((p) => liquido(p) > 0).length,
       porSistema: somarPor(doMes, (p) => p.sistema, liquido),
+      porMetodo: somarPor(doMes, (p) => p.metodo, liquido),
     };
-  });
+  };
+  const porMes = meses.map(resumirMes);
+  // todos os meses desde o primeiro pagamento, para consultar anos anteriores
+  const primeiro = validos.map((p) => mesDe(p.data)).sort()[0];
+  const historico = [...porMes];
+  while (primeiro && historico[0]!.mes > primeiro) historico.unshift(resumirMes(proximoMes(historico[0]!.mes, -1)));
 
   const assinaturas = resumos.map((r) => r.assinaturas);
   const total = (f: (a: Resumo["assinaturas"]) => number) => soma(assinaturas.map(f));
@@ -117,6 +123,7 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
   return {
     meses,
     porMes,
+    historico,
     mes: {
       ...atual,
       crescimento: anterior.receita ? (atual.receita - anterior.receita) / anterior.receita : null,

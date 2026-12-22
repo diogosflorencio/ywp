@@ -102,7 +102,7 @@ export default function Calculadora({ receitaInicial, acumulado, historico, mese
             <li><b>Dia 20</b><div>INSS do pró-labore<span>Pró-labore é o salário do sócio. A empresa recolhe 11% dele para a previdência, em guia feita pela contabilidade.</span></div></li>
             <li><b>Até março</b><div>Declaração anual da empresa<span>No Simples, é a DEFIS.</span></div></li>
             <li><b>Março a maio</b><div>Imposto de Renda pessoa física<span>A sua declaração, separada da empresa.</span></div></li>
-            <li><b>Enquanto receber no CPF</b><div>Carnê-leão<span>Recebimento de pessoas físicas no CPF pode exigir guia mensal. Confirme com um contador o quanto antes.</span></div></li>
+            <li><b>Enquanto receber no CPF</b><div>Carnê-leão<span>É o Imposto de Renda que a própria pessoa calcula e paga todo mês quando recebe de outras pessoas. Como o dinheiro hoje cai no seu CPF, ele pode valer para você. Confirme com um contador, inclusive sobre o que muda quando os pagamentos passarem para a conta do CNPJ.</span></div></li>
           </ol>
         </div>
       </div>

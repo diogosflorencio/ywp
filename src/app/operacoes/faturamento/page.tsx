@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Donut, StackedBars } from "@/components/Charts";
 import { usePainel } from "@/components/Painel";
 import Fonte from "@/components/Fonte";
@@ -10,7 +11,12 @@ const CORES = ["#b49cff", "#6fe3b2", "#ffb454", "#5fc9ff"];
 
 export default function Faturamento() {
   const { dados: d } = usePainel();
-  const meses = d.porMes;
+  const [ano, setAno] = useState("");
+  const anos = [...new Set(d.historico.map((m) => m.mes.slice(0, 4)))].reverse();
+  const meses = ano ? d.historico.filter((m) => m.mes.startsWith(ano)) : d.porMes;
+  const periodo = ano || "12 meses";
+  const porMetodo: Record<string, number> = {};
+  for (const m of meses) for (const [k, v] of Object.entries(m.porMetodo)) porMetodo[k] = (porMetodo[k] ?? 0) + v;
   const total = meses.reduce((a, m) => a + m.receita, 0);
   const taxas = meses.reduce((a, m) => a + m.taxas, 0);
   const vendas = meses.reduce((a, m) => a + m.pagamentos, 0);
@@ -19,11 +25,17 @@ export default function Faturamento() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Faturamento</h1><p>O que foi recebido nos últimos 12 meses, já sem os estornos.</p></div>
+        <div><h1>Faturamento</h1><p>O que foi recebido, já sem os estornos.</p></div>
+        <label className="filtro">Período
+          <select className="input" value={ano} onChange={(e) => setAno(e.target.value)}>
+            <option value="">Últimos 12 meses</option>
+            {anos.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+        </label>
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><div className="label">Recebido em 12 meses</div><div className="value">{reais(total)}</div></div>
+        <div className="card kpi"><div className="label">Recebido em {periodo}</div><div className="value">{reais(total)}</div></div>
         <div className="card kpi"><div className="label">Pagamentos</div><div className="value">{vendas}</div><div className="delta">Média de {reais(vendas ? total / vendas : 0)}</div></div>
         <div className="card kpi"><div className="label">Taxas do meio de pagamento</div><div className="value">{reais(taxas)}</div><div className="delta">{total ? `${((taxas / total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do recebido` : "Sem vendas ainda"}</div></div>
         <div className="card kpi"><div className="label">Projeção dos próximos 12 meses</div><div className="value">{reais(d.previsao.reduce((a, p) => a + p.receita, 0))}</div></div>
@@ -38,7 +50,7 @@ export default function Faturamento() {
 
       <div className="grid-2">
         <div className="card"><h3>Por mês e por sistema</h3><StackedBars labels={meses.map((m) => mesCurto(m.mes))} series={com.map((s) => ({ nome: s.nome, cor: corDe(s.slug), data: meses.map((m) => (m.porSistema[s.slug] ?? 0) / 100) }))} /></div>
-        <div className="card"><h3>Como pagaram</h3><Donut centro="em 12 meses" parts={Object.entries(d.metodos).map(([k, v], i) => ({ nome: metodos[k] ?? k, valor: v / 100, cor: CORES[i % CORES.length]! }))} /></div>
+        <div className="card"><h3>Como pagaram</h3><Donut centro={`em ${periodo}`} parts={Object.entries(porMetodo).map(([k, v], i) => ({ nome: metodos[k] ?? k, valor: v / 100, cor: CORES[i % CORES.length]! }))} /></div>
       </div>
 
       <div className="card table-wrap">
