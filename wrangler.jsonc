@@ -2,8 +2,8 @@
   "name": "yourwebplace",
   "compatibility_date": "2026-12-01",
   "pages_build_output_dir": "./out"
-  // Banco do painel. Criar uma vez com `npx wrangler d1 create ywp-painel`, colar o id e descomentar:
-  // ,"d1_databases": [{ "binding": "DB", "database_name": "ywp-painel", "database_id": "COLE_O_ID_AQUI", "migrations_dir": "migrations" }]
+  // Banco do painel
+  ,"d1_databases": [{ "binding": "DB", "database_name": "ywp-painel", "database_id": "fe95179d-c81c-4f56-b604-45223eae05f4", "migrations_dir": "migrations" }]
   // Certificado A1 da nota fiscal: rodar scripts/certificado.ps1, colar o id e descomentar:
   // ,"mtls_certificates": [{ "binding": "NFSE_MTLS", "certificate_id": "COLE_O_ID_AQUI" }]
 }

@@ -108,6 +108,8 @@ export default function SiteFooter() {
               <p className="sf-produtos">
                 <a href="https://www.agenndo.com.br" target="_blank" rel="noopener">Agenndo: agendamento online</a>
                 <a href="https://catallogo.com.br" target="_blank" rel="noopener">Catallogo: catálogo online</a>
+                <a href="/privacidade/">Política de Privacidade</a>
+                <a href="/termos/">Termos de Uso</a>
               </p>
             </div>
           </div>

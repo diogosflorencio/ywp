@@ -536,3 +536,14 @@ table.t small { color: var(--text-muted); }
 /* quatro números lado a lado só quando cabem; senão, dois a dois */
 .kpi .value { font-size: clamp(19px, 2.2vw, 26px); overflow-wrap: anywhere; }
 @media (max-width: 1280px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* privacidade e termos */
+.doc-data { margin-top: 12px; font-size: 14px; color: var(--text-muted); }
+.doc-indice { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.doc-indice a { border: 1px solid var(--border); border-radius: 99px; padding: 6px 14px; font-size: 14px; color: var(--text); text-decoration: none; }
+.doc-indice a:hover { border-color: var(--accent); }
+.doc { max-width: 70ch; }
+.doc section { margin-top: 44px; scroll-margin-top: 24px; }
+.doc h2 { font-size: 20px; margin-bottom: 12px; }
+.doc p { margin-bottom: 12px; color: var(--text-muted); }
+.doc a { color: var(--text); text-underline-offset: 3px; }
