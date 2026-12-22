@@ -1,61 +1,70 @@
-import Link from "next/link";
-import { Donut, LineChart, RankBars, Spark, StackedBars } from "@/components/Charts";
-import { brl } from "@/lib/format";
-import { assinantes, custoHistorico, custoMensal, custosPorCategoria, meses, produtos, receitaTotal } from "@/lib/operacao";
+"use client";
 
-const atual = receitaTotal[receitaTotal.length - 1];
-const anterior = receitaTotal[receitaTotal.length - 2];
-const crescimento = Math.round(((atual - anterior) / anterior) * 100);
-const resultado = atual - custoMensal;
+import Link from "next/link";
+import { LineChart, RankBars, Spark, StackedBars } from "@/components/Charts";
+import { usePainel } from "@/components/Painel";
+import { brl, mesCurto, pct, reais } from "@/lib/format";
+import { corDe } from "@/lib/cores";
 
 export default function Visao() {
+  const { dados: d } = usePainel();
+  const ult = d.porMes.slice(-6);
+  const labels = ult.map((m) => mesCurto(m.mes));
+  const cresc = d.mes.crescimento;
+  const comReceita = d.sistemas.filter((s) => s.receita12m > 0);
+
   return (
     <>
       <div className="page-head">
-        <div><h1>Visão geral</h1><p>Dezembro, comparado com os meses anteriores.</p></div>
+        <div><h1>Visão geral</h1><p>O mês até agora, o que se repete todo mês e para onde está indo.</p></div>
       </div>
 
+      {d.notasPendentes > 0 && (
+        <div className="notice">
+          <Link href="/operacoes/notas/">
+            {d.notasPendentes === 1 ? "1 nota fiscal esperando sua confirmação" : `${d.notasPendentes} notas fiscais esperando sua confirmação`}
+          </Link>
+        </div>
+      )}
+
       <div className="kpis">
-        <div className="card kpi"><div className="label">Receita do mês</div><div className="value">{brl(atual)}</div><div className="delta up">+{crescimento}% sobre novembro</div><Spark data={receitaTotal} /></div>
-        <div className="card kpi"><div className="label">Custos do mês</div><div className="value">{brl(custoMensal)}</div><div className="delta">Anuais divididos por 12</div><Spark data={custoHistorico} cor="#ffb454" /></div>
-        <div className="card kpi"><div className="label">Resultado antes de impostos</div><div className="value">{brl(resultado)}</div><div className="delta">Margem de {Math.round((resultado / atual) * 100)}%</div><Spark data={receitaTotal.map((v, i) => v - custoHistorico[i])} cor="#6fe3b2" /></div>
-        <div className="card kpi"><div className="label">Assinantes ativos</div><div className="value">{assinantes}</div><div className="delta">Receita média de {brl(atual / assinantes)}</div><Spark data={[31, 42, 49, 57, 68, assinantes]} cor="#5fc9ff" /></div>
+        <div className="card kpi"><div className="label">Recebido no mês</div><div className="value">{reais(d.mes.receita)}</div><div className="delta">{cresc === null ? "Sem mês anterior para comparar" : `${cresc >= 0 ? "+" : ""}${pct(cresc)} sobre o mês passado`}</div><Spark data={ult.map((m) => m.receita)} /></div>
+        <div className="card kpi"><div className="label">Sobra estimada no mês</div><div className="value">{reais(d.mes.sobra)}</div><div className="delta">Depois de taxas, imposto e custos</div><Spark data={ult.map((m) => m.sobra)} cor="#6fe3b2" /></div>
+        <div className="card kpi"><div className="label">Receita recorrente (MRR)</div><div className="value">{reais(d.assinaturas.mrr)}</div><div className="delta">{d.assinaturas.ativas} assinantes, ticket de {reais(d.assinaturas.ticket)}</div></div>
+        <div className="card kpi"><div className="label">Novas em 30 dias</div><div className="value">{d.assinaturas.novas30d}</div><div className="delta">{d.assinaturas.canceladas30d} canceladas no mesmo período</div><Spark data={d.fluxo.slice(-6).map((f) => f.novas)} cor="#5fc9ff" /></div>
       </div>
 
       <div className="grid-2">
         <div className="card">
-          <h3>Receita e custos</h3>
-          <LineChart labels={meses} series={[
-            { nome: "Receita", cor: "#b49cff", data: receitaTotal },
-            { nome: "Custos", cor: "#ffb454", data: custoHistorico },
+          <h3>Receita, custos e sobra</h3>
+          <LineChart labels={labels} series={[
+            { nome: "Receita", cor: "#b49cff", data: ult.map((m) => m.receita / 100) },
+            { nome: "Custos e imposto", cor: "#ffb454", data: ult.map((m) => (m.custos + m.imposto + m.taxas) / 100) },
           ]} />
         </div>
         <div className="card">
-          <h3>Custos por categoria</h3>
-          <Donut parts={custosPorCategoria} />
+          <h3>Receita por sistema no mês</h3>
+          <RankBars format={brl} items={(comReceita.length ? comReceita : d.sistemas.filter((s) => s.conectado)).map((s) => ({ nome: s.nome, valor: s.receitaMes / 100, cor: corDe(s.slug) }))} />
+          <p style={{ marginTop: 12, fontSize: 14 }}><Link href="/operacoes/sistemas/">Ver todos os sistemas</Link></p>
         </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: 14 }}>
-        <h3>De onde vem a receita</h3>
-        <StackedBars labels={meses} series={produtos.map((p) => ({ nome: p.nome, cor: p.cor, data: p.receita }))} />
       </div>
 
       <div className="grid-2">
         <div className="card">
-          <h3>Receita por sistema no mês</h3>
-          <RankBars format={brl} items={produtos.map((p) => ({ nome: p.nome, valor: p.receita[p.receita.length - 1], cor: p.cor }))} />
+          <h3>De onde vem a receita</h3>
+          <StackedBars labels={labels} series={comReceita.map((s) => ({ nome: s.nome, cor: corDe(s.slug), data: ult.map((m) => (m.porSistema[s.slug] ?? 0) / 100) }))} />
         </div>
         <div className="card">
-          <h3>Disponibilidade, 30 dias</h3>
-          <div className="table-wrap">
-            <table className="t"><tbody>
-              {produtos.map((p) => (
-                <tr key={p.nome}><td>{p.nome}</td><td className="num">{p.uptime.toLocaleString("pt-BR")}%</td><td className="num"><span className={p.uptime >= 99.9 ? "tag" : "tag warn"}>{p.uptime >= 99.9 ? "Normal" : "Atenção"}</span></td></tr>
+          <h3>Previsão, se o ritmo continuar</h3>
+          <table className="t">
+            <thead><tr><th>Mês</th><th className="num">Assinantes</th><th className="num">Receita</th><th className="num">Sobra</th></tr></thead>
+            <tbody>
+              {[0, 2, 5, 11].map((i) => d.previsao[i]!).map((p) => (
+                <tr key={p.mes}><td>{mesCurto(p.mes)}</td><td className="num">{p.assinantes}</td><td className="num">{reais(p.receita)}</td><td className="num">{reais(p.sobra)}</td></tr>
               ))}
-            </tbody></table>
-          </div>
-          <p style={{ marginTop: 12, fontSize: 14 }}><Link href="/operacoes/sistemas/">Ver todos os sistemas</Link></p>
+            </tbody>
+          </table>
+          <p className="nota-rodape">Usa o saldo médio de assinaturas dos três últimos meses fechados.</p>
         </div>
       </div>
     </>

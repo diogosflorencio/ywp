@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "test": "vitest run",
     "build:cf": "next build",
     "start": "npx serve out",
     "deploy": "npm run build:cf && wrangler pages deploy out --project-name yourwebplace"
@@ -19,6 +20,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^7.0.2",
-    "wrangler": "^4.172.1"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1",
+    "xml-crypto": "^6.4.0"
   }
 }

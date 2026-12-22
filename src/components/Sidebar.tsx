@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const groups = [
-  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }] },
+  { titulo: "Geral", itens: [{ href: "/operacoes/", nome: "Visão geral" }, { href: "/operacoes/assinaturas/", nome: "Assinaturas" }, { href: "/operacoes/sistemas/", nome: "Sistemas" }] },
   {
     titulo: "Financeiro",
     itens: [
       { href: "/operacoes/faturamento/", nome: "Faturamento" },
+      { href: "/operacoes/notas/", nome: "Notas fiscais" },
       { href: "/operacoes/custos/", nome: "Custos" },
       { href: "/operacoes/impostos/", nome: "Impostos" },
     ],
@@ -34,7 +35,14 @@ export default function Sidebar() {
         ))}
       </nav>
       <div className="side-foot">
-        <Link href="/login/" className="btn" style={{ justifyContent: "center" }}>Sair</Link>
+        <button
+          type="button"
+          className="btn"
+          style={{ justifyContent: "center" }}
+          onClick={() => void fetch("/api/auth/sair", { method: "POST" }).finally(() => window.location.assign("/login/"))}
+        >
+          Sair
+        </button>
       </div>
     </aside>
   );

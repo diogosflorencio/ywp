@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Sidebar from "@/components/Sidebar";
+import ProvedorPainel from "@/components/Painel";
 
 export const metadata: Metadata = {
   title: "Operações",
@@ -11,8 +12,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
     <div className="app">
       <Sidebar />
       <main className="main">
-        <div className="notice">Dados de exemplo. A integração com os sistemas e o login ainda não foram ligados.</div>
-        {children}
+        <ProvedorPainel>{children}</ProvedorPainel>
       </main>
     </div>
   );

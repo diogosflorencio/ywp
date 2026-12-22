@@ -1,43 +1,53 @@
-import { Donut, LineChart, StackedBars } from "@/components/Charts";
-import { brl } from "@/lib/format";
-import { meses, produtos, receitaTotal } from "@/lib/operacao";
+"use client";
 
-const soma = (d: number[]) => d.reduce((a, b) => a + b, 0);
-const acumulado = soma(receitaTotal);
-const atual = receitaTotal[receitaTotal.length - 1];
+import { Donut, StackedBars } from "@/components/Charts";
+import { usePainel } from "@/components/Painel";
+import { mesCurto, metodos, reais } from "@/lib/format";
+import { corDe } from "@/lib/cores";
+
+const CORES = ["#b49cff", "#6fe3b2", "#ffb454", "#5fc9ff"];
 
 export default function Faturamento() {
+  const { dados: d } = usePainel();
+  const meses = d.porMes;
+  const total = meses.reduce((a, m) => a + m.receita, 0);
+  const taxas = meses.reduce((a, m) => a + m.taxas, 0);
+  const vendas = meses.reduce((a, m) => a + m.pagamentos, 0);
+  const com = d.sistemas.filter((s) => s.receita12m > 0);
+
   return (
     <>
       <div className="page-head">
-        <div><h1>Faturamento</h1><p>Receita por sistema, de julho a dezembro.</p></div>
+        <div><h1>Faturamento</h1><p>O que foi recebido nos últimos 12 meses, já sem os estornos.</p></div>
       </div>
 
       <div className="kpis">
-        <div className="card kpi"><div className="label">Mês atual</div><div className="value">{brl(atual)}</div></div>
-        <div className="card kpi"><div className="label">Acumulado em 6 meses</div><div className="value">{brl(acumulado)}</div></div>
-        <div className="card kpi"><div className="label">Média mensal</div><div className="value">{brl(acumulado / meses.length)}</div></div>
-        <div className="card kpi"><div className="label">Projeção anual no ritmo atual</div><div className="value">{brl(atual * 12)}</div></div>
+        <div className="card kpi"><div className="label">Recebido em 12 meses</div><div className="value">{reais(total)}</div></div>
+        <div className="card kpi"><div className="label">Pagamentos</div><div className="value">{vendas}</div><div className="delta">Média de {reais(vendas ? total / vendas : 0)}</div></div>
+        <div className="card kpi"><div className="label">Taxas de pagamento</div><div className="value">{reais(taxas)}</div><div className="delta">{total ? `${((taxas / total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do recebido` : "Sem vendas ainda"}</div></div>
+        <div className="card kpi"><div className="label">Projeção dos próximos 12 meses</div><div className="value">{reais(d.previsao.reduce((a, p) => a + p.receita, 0))}</div></div>
       </div>
 
       <div className="grid-2">
-        <div className="card"><h3>Receita por mês e por produto</h3><StackedBars labels={meses} series={produtos.map((p) => ({ nome: p.nome, cor: p.cor, data: p.receita }))} /></div>
-        <div className="card"><h3>Participação em 6 meses</h3><Donut centro="em 6 meses" parts={produtos.map((p) => ({ nome: p.nome, valor: soma(p.receita), cor: p.cor }))} /></div>
-      </div>
-
-      <div className="card" style={{ marginBottom: 14 }}>
-        <h3>Os dois principais, lado a lado</h3>
-        <LineChart labels={meses} series={produtos.slice(0, 2).map((p) => ({ nome: p.nome, cor: p.cor, data: p.receita }))} />
+        <div className="card"><h3>Por mês e por sistema</h3><StackedBars labels={meses.map((m) => mesCurto(m.mes))} series={com.map((s) => ({ nome: s.nome, cor: corDe(s.slug), data: meses.map((m) => (m.porSistema[s.slug] ?? 0) / 100) }))} /></div>
+        <div className="card"><h3>Como pagaram</h3><Donut centro="em 12 meses" parts={Object.entries(d.metodos).map(([k, v], i) => ({ nome: metodos[k] ?? k, valor: v / 100, cor: CORES[i % CORES.length]! }))} /></div>
       </div>
 
       <div className="card table-wrap">
         <table className="t">
-          <thead><tr><th>Sistema</th>{meses.map((m) => <th key={m} className="num">{m}</th>)}</tr></thead>
+          <thead><tr><th>Mês</th>{com.map((s) => <th key={s.slug} className="num">{s.nome}</th>)}<th className="num">Total</th><th className="num">Taxas</th><th className="num">Imposto</th><th className="num">Custos</th><th className="num">Sobra</th></tr></thead>
           <tbody>
-            {produtos.map((p) => (
-              <tr key={p.nome}><td>{p.nome}</td>{p.receita.map((v, i) => <td key={i} className="num">{v ? brl(v) : "-"}</td>)}</tr>
+            {[...meses].reverse().map((m) => (
+              <tr key={m.mes}>
+                <td>{mesCurto(m.mes)}</td>
+                {com.map((s) => <td key={s.slug} className="num">{reais(m.porSistema[s.slug] ?? 0)}</td>)}
+                <td className="num"><strong>{reais(m.receita)}</strong></td>
+                <td className="num">{reais(m.taxas)}</td>
+                <td className="num">{reais(m.imposto)}</td>
+                <td className="num">{reais(m.custos)}</td>
+                <td className="num"><strong>{reais(m.sobra)}</strong></td>
+              </tr>
             ))}
-            <tr><td><strong>Total</strong></td>{receitaTotal.map((v, i) => <td key={i} className="num"><strong>{brl(v)}</strong></td>)}</tr>
           </tbody>
         </table>
       </div>

@@ -1,5 +1,6 @@
 // Gráficos em SVG, sem dependências. Cores vêm do tema.
 const reais = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
+const formatar = (v: number, unidade: string) => (unidade === "R$" ? reais(v) : Math.round(v).toLocaleString("pt-BR"));
 const curto = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : String(Math.round(v)));
 
 // Teto "redondo" para o eixo (1.000, 2.000, 5.000...).
@@ -59,7 +60,7 @@ export function StackedBars({ series, labels, height = 280 }: { series: { nome: 
 }
 
 // Linhas no mesmo eixo, com área preenchida na primeira e o último valor marcado.
-export function LineChart({ series, labels, height = 280 }: { series: { nome: string; cor: string; data: number[] }[]; labels: string[]; height?: number }) {
+export function LineChart({ series, labels, height = 280, unidade = "R$" }: { series: { nome: string; cor: string; data: number[] }[]; labels: string[]; height?: number; unidade?: string }) {
   const w = 640, pad = { l: 52, r: 24, t: 24, b: 28 };
   const max = teto(Math.max(...series.flatMap((s) => s.data)) * 1.08);
   const x = (i: number) => pad.l + (i * (w - pad.l - pad.r)) / (labels.length - 1);
@@ -74,8 +75,8 @@ export function LineChart({ series, labels, height = 280 }: { series: { nome: st
         {series.map((s) => (
           <g key={s.nome}>
             <path className="traco" d={path(s.data)} fill="none" stroke={s.cor} strokeWidth="3" strokeLinejoin="round" pathLength={1} />
-            {s.data.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="4.5" fill="var(--bg-elev)" stroke={s.cor} strokeWidth="2.5"><title>{`${s.nome}, ${labels[i]}: ${reais(v)}`}</title></circle>)}
-            <text className="valor" x={x(ult) + 6} y={y(s.data[ult]) - 10} textAnchor="end">{reais(s.data[ult])}</text>
+            {s.data.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="4.5" fill="var(--bg-elev)" stroke={s.cor} strokeWidth="2.5"><title>{`${s.nome}, ${labels[i]}: ${formatar(v, unidade)}`}</title></circle>)}
+            <text className="valor" x={x(ult) + 6} y={y(s.data[ult]) - 10} textAnchor="end">{formatar(s.data[ult], unidade)}</text>
           </g>
         ))}
         {labels.map((l, i) => <text key={l} x={x(i)} y={height - 8} textAnchor="middle">{l}</text>)}
@@ -86,7 +87,7 @@ export function LineChart({ series, labels, height = 280 }: { series: { nome: st
 }
 
 // Rosca com o total no centro e a fatia de cada item na legenda.
-export function Donut({ parts, centro = "por mês" }: { parts: { nome: string; valor: number; cor: string }[]; centro?: string }) {
+export function Donut({ parts, centro = "por mês", unidade = "R$" }: { parts: { nome: string; valor: number; cor: string }[]; centro?: string; unidade?: string }) {
   const total = parts.reduce((a, b) => a + b.valor, 0) || 1;
   const r = 62, c = 2 * Math.PI * r;
   let off = 0;
@@ -96,12 +97,12 @@ export function Donut({ parts, centro = "por mês" }: { parts: { nome: string; v
         <g transform="rotate(-90 85 85)">
           {parts.map((p) => {
             const len = (p.valor / total) * c;
-            const el = <circle key={p.nome} cx="85" cy="85" r={r} fill="none" stroke={p.cor} strokeWidth="28" strokeDasharray={`${Math.max(0, len - 2)} ${c - len + 2}`} strokeDashoffset={-off}><title>{`${p.nome}: ${reais(p.valor)}`}</title></circle>;
+            const el = <circle key={p.nome} cx="85" cy="85" r={r} fill="none" stroke={p.cor} strokeWidth="28" strokeDasharray={`${Math.max(0, len - 2)} ${c - len + 2}`} strokeDashoffset={-off}><title>{`${p.nome}: ${formatar(p.valor, unidade)}`}</title></circle>;
             off += len;
             return el;
           })}
         </g>
-        <text x="85" y="84" textAnchor="middle" className="rosca-total">{reais(total)}</text>
+        <text x="85" y="84" textAnchor="middle" className="rosca-total">{formatar(parts.reduce((a, b) => a + b.valor, 0), unidade)}</text>
         <text x="85" y="101" textAnchor="middle" className="rosca-sub">{centro}</text>
       </svg>
       <ul>
@@ -110,7 +111,7 @@ export function Donut({ parts, centro = "por mês" }: { parts: { nome: string; v
             <i style={{ background: p.cor }} />
             <span>{p.nome}</span>
             <b>{Math.round((p.valor / total) * 100)}%</b>
-            <em>{reais(p.valor)}</em>
+            <em>{formatar(p.valor, unidade)}</em>
           </li>
         ))}
       </ul>

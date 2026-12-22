@@ -1,0 +1,20 @@
+# O Cloudflare Pages não agenda tarefas: o GitHub chama a sincronização do painel.
+name: Sincronizar painel
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chamar o painel
+        env:
+          CRON_SEGREDO: ${{ secrets.CRON_SEGREDO }}
+        run: |
+          if [ -z "$CRON_SEGREDO" ]; then echo "Sem CRON_SEGREDO, nada a fazer."; exit 0; fi
+          curl --fail-with-body --max-time 120 -X POST -H "Authorization: Bearer $CRON_SEGREDO" https://yourwebplace.com.br/api/sincronizar

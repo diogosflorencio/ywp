@@ -10,10 +10,10 @@ const cenarios = [
   { nome: "Simples, Anexo III", aliquota: 6, nota: "Com Fator R de 28%. Soma INSS e IR do pró-labore." },
 ];
 
-export default function Calculadora({ receitaInicial, acumulado, historico, meses }: { receitaInicial: number; acumulado: number; historico: number[]; meses: string[] }) {
+export default function Calculadora({ receitaInicial, acumulado, historico, meses, limiteInicial = 81000 }: { receitaInicial: number; acumulado: number; historico: number[]; meses: string[]; limiteInicial?: number }) {
   const [receita, setReceita] = useState(receitaInicial);
   const [escolhido, setEscolhido] = useState(2);
-  const [limite, setLimite] = useState(81000);
+  const [limite, setLimite] = useState(limiteInicial);
   const c = cenarios[escolhido];
   const imposto = (receita * c.aliquota) / 100;
   const proLabore = escolhido === 2 ? receita * 0.28 : 0;

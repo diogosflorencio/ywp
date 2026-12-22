@@ -1,0 +1,198 @@
+// Todas as rotas /api/*. Fora do login e da sincronização agendada, só com sessão do operador.
+import { calcular } from "./metricas";
+import { conferirGoogle, criarSessao, encerrarSessao, lerSessao, loginConfigurado } from "./sessao";
+import { fontes, sincronizar } from "./sincronizar";
+import { cancelar, emitir, faltaParaEmitir, prontaParaConfirmar, rodada, xml } from "./notas";
+import { gravarConfig, lerConfig, lerCustos, lerNotas, lerPagamento, lerPagamentos, lerResumos, lerSincronizacoes } from "./dados";
+import { producao } from "./nfse/tipos";
+import type { Env, Nota } from "./tipos";
+
+const json = (dados: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(dados), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...headers },
+  });
+const erro = (mensagem: string, status = 400) => json({ erro: mensagem }, status);
+const resposta = (r: { ok: boolean; erro?: string }) => (r.ok ? json({ ok: true }) : erro(r.erro ?? "Não deu certo."));
+
+const mascarar = (doc: string | null) => {
+  const d = (doc ?? "").replace(/\D/g, "");
+  if (d.length === 11) return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
+  if (d.length === 14) return `**.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-**`;
+  return null;
+};
+
+export async function atender(request: Request, env: Env, buscar: typeof fetch = fetch): Promise<Response> {
+  const url = new URL(request.url);
+  const rota = url.pathname.replace(/^\/api\/?/, "").replace(/\/$/, "").split("/").map(decodeURIComponent);
+  const metodo = request.method;
+  const caminho = rota.join("/");
+
+  // quem grava precisa vir da própria página
+  const origem = request.headers.get("origin");
+  if (metodo !== "GET" && origem && origem !== url.origin) return erro("Origem não permitida", 403);
+
+  if (caminho === "auth/config" && metodo === "GET") {
+    return json({ configurado: loginConfigurado(env), clientId: loginConfigurado(env) ? env.GOOGLE_CLIENT_ID : null });
+  }
+  if (caminho === "auth/google" && metodo === "POST") {
+    if (!loginConfigurado(env)) return erro("Login ainda não configurado", 503);
+    const { credential } = (await request.json().catch(() => ({}))) as { credential?: string };
+    const email = credential ? await conferirGoogle(env, credential, buscar) : null;
+    if (!email) return erro("Essa conta não tem acesso.", 401);
+    return json({ ok: true }, 200, { "set-cookie": await criarSessao(env, email) });
+  }
+  if (caminho === "auth/sair" && metodo === "POST") return json({ ok: true }, 200, { "set-cookie": encerrarSessao });
+
+  const email = await lerSessao(env, request);
+  const agendado =
+    caminho === "sincronizar" &&
+    metodo === "POST" &&
+    (env.CRON_SEGREDO?.length ?? 0) >= 32 &&
+    request.headers.get("authorization") === `Bearer ${env.CRON_SEGREDO}`;
+  if (!email && !agendado) return erro("Entre para continuar.", 401);
+  if (caminho === "auth/eu") return json({ email });
+
+  const db = env.DB;
+  if (!db) return erro("Banco do painel não configurado (binding DB).", 503);
+
+  if (caminho === "sincronizar" && metodo === "POST") {
+    const sistemas = await sincronizar(env, db, buscar);
+    return json({ sistemas, notas: await rodada(env, db) });
+  }
+
+  if (caminho === "painel" && metodo === "GET") {
+    const [pagamentos, custos, resumos, config, sincronizacoes, notas] = await Promise.all([
+      lerPagamentos(db), lerCustos(db), lerResumos(db), lerConfig(db), lerSincronizacoes(db), lerNotas(db),
+    ]);
+    const porId = new Map(notas.map((n) => [n.pagamento_id, n]));
+    return json({
+      ...calcular({ pagamentos, custos, resumos, config, agora: new Date() }),
+      notasPendentes: faltaParaEmitir(env).length ? 0 : pagamentos.filter((p) => prontaParaConfirmar(env, p, porId.get(p.id), config)).length,
+      sincronizacoes,
+      conectados: fontes(env).map((f) => f.slug),
+    });
+  }
+
+  if (caminho === "notas" && metodo === "GET") {
+    const [pagamentos, notas, config] = await Promise.all([lerPagamentos(db), lerNotas(db), lerConfig(db)]);
+    const porId = new Map(notas.map((n) => [n.pagamento_id, n]));
+    return json({
+      emissor: {
+        ambiente: producao(env) ? "producao" : "teste",
+        falta: faltaParaEmitir(env),
+        automatica: config.emissao_automatica === "1",
+        desde: config.emitir_desde ?? null,
+        notasDesde: config.notas_desde ?? null,
+        descricao: config.descricao_servico ?? "Assinatura de software",
+      },
+      itens: pagamentos
+        .filter((p) => !p.teste)
+        .slice(0, 500)
+        .map((p) => ({
+          id: p.id,
+          sistema: p.sistema,
+          data: p.data,
+          valor: p.valor,
+          estornado: p.estornado,
+          metodo: p.metodo,
+          cliente: p.cliente.nome || p.cliente.email || "Sem nome",
+          documento: mascarar(p.cliente.documento),
+          nota: porId.get(p.id) ?? null,
+          pronta: prontaParaConfirmar(env, p, porId.get(p.id), config),
+        })),
+    });
+  }
+
+  if (rota[0] === "notas" && rota[1] && rota[2]) {
+    const [, id, acao] = rota as [string, string, string];
+    const pagamento = await lerPagamento(db, id);
+    if (!pagamento) return erro("Pagamento não encontrado", 404);
+    const nota = await db.prepare("SELECT * FROM notas WHERE pagamento_id = ?").bind(id).first<Nota>();
+
+    if (acao === "xml" && metodo === "GET") {
+      const conteudo = nota ? await xml(env, nota) : null;
+      if (!conteudo) return erro("Não foi possível baixar o XML agora.", 404);
+      return new Response(conteudo, {
+        headers: { "content-type": "application/xml; charset=utf-8", "content-disposition": `attachment; filename="nfse-${nota!.ref}.xml"`, "cache-control": "no-store" },
+      });
+    }
+    if (metodo !== "POST") return erro("Não encontrado", 404);
+    const corpo = (await request.json().catch(() => ({}))) as { semIdentificar?: boolean; motivo?: string };
+
+    if (acao === "emitir") return resposta(await emitir(env, db, pagamento, { semIdentificar: corpo.semIdentificar === true }));
+    if (acao === "cancelar") {
+      if (!nota) return erro("Não há nota para cancelar.");
+      return resposta(await cancelar(env, db, nota, corpo.motivo ?? ""));
+    }
+    if (acao === "dispensar") {
+      if (nota && !["erro", "testada"].includes(nota.status)) return erro("Essa nota já foi enviada.");
+      await db
+        .prepare("INSERT INTO notas (pagamento_id, status, ambiente, atualizado) VALUES (?, 'dispensada', 'producao', ?) ON CONFLICT (pagamento_id) DO UPDATE SET status = 'dispensada', ambiente = 'producao', erro = NULL")
+        .bind(id, new Date().toISOString())
+        .run();
+      return json({ ok: true });
+    }
+    if (acao === "reabrir") {
+      await db.prepare("DELETE FROM notas WHERE pagamento_id = ? AND status = 'dispensada'").bind(id).run();
+      return json({ ok: true });
+    }
+    return erro("Não encontrado", 404);
+  }
+
+  if (caminho === "custos" && metodo === "GET") return json({ custos: await lerCustos(db) });
+  if (caminho === "custos" && metodo === "POST") {
+    const c = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const nome = String(c.nome ?? "").trim().slice(0, 80);
+    const categoria = String(c.categoria ?? "").trim().slice(0, 40);
+    const valor = Math.round(Number(c.valor));
+    const periodo = String(c.periodo);
+    const mes = /^\d{4}-(0[1-9]|1[0-2])$/;
+    const inicio = String(c.inicio ?? "");
+    const fim = c.fim ? String(c.fim) : null;
+    if (!nome || !categoria || !(valor > 0) || !["mensal", "anual", "unico"].includes(periodo) || !mes.test(inicio) || (fim && (!mes.test(fim) || fim < inicio))) {
+      return erro("Preencha nome, categoria, valor, frequência e mês de início.");
+    }
+    if (c.id) {
+      await db.prepare("UPDATE custos SET nome = ?, categoria = ?, valor = ?, periodo = ?, inicio = ?, fim = ? WHERE id = ?")
+        .bind(nome, categoria, valor, periodo, inicio, fim, Number(c.id)).run();
+    } else {
+      await db.prepare("INSERT INTO custos (nome, categoria, valor, periodo, inicio, fim) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(nome, categoria, valor, periodo, inicio, fim).run();
+    }
+    return json({ ok: true });
+  }
+  if (rota[0] === "custos" && rota[1] && metodo === "DELETE") {
+    await db.prepare("DELETE FROM custos WHERE id = ?").bind(Number(rota[1])).run();
+    return json({ ok: true });
+  }
+
+  if (caminho === "config" && metodo === "POST") {
+    const c = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (c.aliquota !== undefined) {
+      const v = Number(c.aliquota);
+      if (!(v >= 0 && v <= 100)) return erro("Alíquota inválida.");
+      await gravarConfig(db, "aliquota_imposto", String(v));
+    }
+    if (c.limiteAnual !== undefined) {
+      const v = Math.round(Number(c.limiteAnual));
+      if (!(v > 0)) return erro("Limite inválido.");
+      await gravarConfig(db, "limite_anual", String(v));
+    }
+    if (typeof c.descricao === "string" && c.descricao.trim()) await gravarConfig(db, "descricao_servico", c.descricao.trim().slice(0, 120));
+    if (typeof c.notasDesde === "string") {
+      if (c.notasDesde && !/^\d{4}-\d{2}-\d{2}$/.test(c.notasDesde)) return erro("Data inválida.");
+      await gravarConfig(db, "notas_desde", c.notasDesde);
+    }
+    if (typeof c.automatica === "boolean") {
+      if (c.automatica) {
+        if (!producao(env) || faltaParaEmitir(env).length) return erro("A emissão automática só liga com o emissor configurado em produção.");
+        await gravarConfig(db, "emitir_desde", new Date().toISOString());
+      }
+      await gravarConfig(db, "emissao_automatica", c.automatica ? "1" : "0");
+    }
+    return json({ ok: true });
+  }
+
+  return erro("Não encontrado", 404);
+}
