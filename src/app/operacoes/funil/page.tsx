@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LineChart } from "@/components/Charts";
+import { Funil as Forma, Sankey } from "@/components/Funil";
 import { usePainel } from "@/components/Painel";
 import Fonte from "@/components/Fonte";
 import { api } from "@/lib/api";
@@ -45,7 +46,6 @@ export default function PaginaFunil() {
   const totais = etapas.map((e) => ({ ...e, total: soma(comparaveis.filter((l) => l.etapa === e.chave)) }));
   // o que é de antes da contagem de visitas aparece à parte
   const anteriores = etapas.map((e) => ({ nome: e.nome, total: soma(antes.filter((l) => l.etapa === e.chave)) })).filter((e) => e.total > 0);
-  const topo = Math.max(...totais.map((e) => e.total), 1);
   const primeira = totais[0];
   const ultimaEtapa = totais.at(-1);
 
@@ -113,22 +113,21 @@ export default function PaginaFunil() {
 
           <div className="card funil">
             <h3>Do primeiro acesso ao fim, no {nome}</h3>
-            <ol>
-              {totais.map((e, i) => (
-                <li key={e.chave}>
-                  <span className="funil-nome">{e.nome}</span>
-                  <span className="funil-barra"><i style={{ width: `${(e.total / topo) * 100}%`, background: corDe(sistema) }} /></span>
-                  <strong>{numero(e.total)}</strong>
-                  <span className="funil-passo">{i ? `${parte(e.total, totais[i - 1]!.total)} da etapa anterior` : ""}</span>
-                </li>
-              ))}
-            </ol>
+            <Forma etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))} />
             {primeira && ultimaEtapa && totais.length > 1 && (
               <p className="funil-resumo">De cada 100 em &quot;{primeira.nome}&quot;, {primeira.total ? ((ultimaEtapa.total / primeira.total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : 0} chegam em &quot;{ultimaEtapa.nome}&quot;.</p>
             )}
             {inicio && anteriores.length > 0 && (
               <p className="funil-resumo">Visitas contadas desde {diaMes(inicio)}/{inicio.slice(0, 4)}. Antes disso, fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
             )}
+          </div>
+
+          <div className="card" style={{ marginBottom: 14 }}>
+            <h3>De onde vêm e onde param</h3>
+            <Sankey
+              etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))}
+              origens={porOrigem.filter((o) => !origem || o.origem === origem).map((o) => ({ chave: o.origem, nome: nomeDaOrigem(o.origem).replace("Anúncio no Instagram ou Facebook", "Anúncio Meta"), total: o.valores[0] ?? 0 }))}
+            />
           </div>
 
           <div className="card" style={{ marginBottom: 14 }}>
