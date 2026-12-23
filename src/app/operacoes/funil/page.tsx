@@ -167,7 +167,7 @@ export default function PaginaFunil() {
       )}
 
       <Fonte itens={[
-        ["Contagens", "Cada sistema soma por dia, etapa e origem. Não há cookie, IP nem dado de pessoa."],
+        ["Contagens", "Cada sistema soma por dia, etapa e origem. Sem IP nem dado de pessoa. No Agenndo, quem recusa cookies não entra na contagem, então as visitas dele saem menores que o real."],
         ["Percentuais", "Comparam totais do período, desde o primeiro dia com visitas contadas. Cliques incluem quem já tinha conta. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
         ["Origem", "Vem do endereço de onde a pessoa chegou e dos parâmetros do link. Contas antigas aparecem como sem registro."],
         ["Aviso de login", "Aparece em todo o painel quando, entre ontem e hoje, há 10 ou mais cliques em entrar e menos de 30% viram entrada."],
