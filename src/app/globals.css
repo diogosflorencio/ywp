@@ -676,3 +676,23 @@ button.nova-coluna { font: inherit; font-size: 14px; font-weight: 600; color: va
 button.nova-coluna:hover { color: var(--text); border-color: var(--accent); }
 @media (max-width: 900px) { .main { padding: 16px 12px 40px; } }
 
+
+/* funil */
+.filtros, .abas { display: flex; flex-wrap: wrap; gap: 12px; }
+.abas { margin-bottom: 14px; gap: 8px; }
+.funil { margin-bottom: 14px; }
+.funil ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.funil li { display: grid; grid-template-columns: 190px minmax(0, 1fr) 70px 170px; gap: 14px; align-items: center; }
+.funil li strong { text-align: right; font-variant-numeric: tabular-nums; font-size: 18px; }
+.funil-barra { height: 26px; background: var(--bg-sunken); border-radius: 6px; overflow: hidden; }
+.funil-barra i { display: block; height: 100%; border-radius: 6px; }
+.funil-passo, .funil-resumo { color: var(--text-muted); font-size: 13px; }
+.funil-resumo { margin-top: 14px; }
+.notice a { color: inherit; font-weight: 600; }
+.origem table.t { white-space: normal; }
+.origem table.t th { vertical-align: bottom; }
+@media (max-width: 700px) {
+  .funil li { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .funil-barra { grid-column: 1 / -1; order: 3; height: 16px; }
+  .funil-passo { grid-column: 1 / -1; order: 4; }
+}

@@ -1,0 +1,171 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { LineChart } from "@/components/Charts";
+import { usePainel } from "@/components/Painel";
+import Fonte from "@/components/Fonte";
+import { api } from "@/lib/api";
+import { sistemas } from "@/lib/empresa";
+import { corDe } from "@/lib/cores";
+import { pct } from "@/lib/format";
+import { diaAntes, FORA_DO_FUNIL, nomeDaOrigem, type Funil, type LinhaFunil } from "@/lib/funil";
+
+const CORES = ["#b49cff", "#5fc9ff", "#6fe3b2", "#ffb454", "#ff7a8a", "#f59ad0", "#e6e08a", "#a8b0c0"];
+const soma = (linhas: LinhaFunil[]) => linhas.reduce((a, l) => a + l.quantidade, 0);
+const numero = (v: number) => v.toLocaleString("pt-BR");
+const diaMes = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+const parte = (v: number, de: number) => (de ? pct(v / de, v / de < 0.1 ? 1 : 0) : "-");
+
+export default function PaginaFunil() {
+  const { dados } = usePainel();
+  const [funil, setFunil] = useState<(Funil & { hoje: string }) | null>(null);
+  const [falha, setFalha] = useState("");
+  const [escolhido, setEscolhido] = useState("");
+  const [periodo, setPeriodo] = useState(30);
+  const [origem, setOrigem] = useState("");
+  const ultima = dados.sincronizacoes.map((s) => s.quando).sort().at(-1);
+
+  // busca de novo quando o painel traz dados novos dos sistemas
+  useEffect(() => {
+    api<Funil & { hoje: string }>("funil").then(setFunil, (e: Error) => setFalha(e.message));
+  }, [ultima]);
+
+  if (!funil) return <p role="status" style={{ color: "var(--text-muted)" }}>{falha || "Carregando..."}</p>;
+
+  const comDados = sistemas.filter((s) => funil.etapas[s.slug]);
+  const sistema = escolhido || comDados[0]?.slug || "";
+  const nome = sistemas.find((s) => s.slug === sistema)?.nome;
+  const doSistema = funil.linhas.filter((l) => l.sistema === sistema);
+  const desde = periodo ? diaAntes(funil.hoje, periodo - 1) : (doSistema[0]?.dia ?? funil.hoje);
+  const noPeriodo = doSistema.filter((l) => l.dia >= desde);
+  const filtradas = origem ? noPeriodo.filter((l) => l.origem === origem) : noPeriodo;
+  const etapas = (funil.etapas[sistema] ?? []).filter((e) => !FORA_DO_FUNIL.includes(e.chave));
+  const totais = etapas.map((e) => ({ ...e, total: soma(filtradas.filter((l) => l.etapa === e.chave)) }));
+  const topo = Math.max(...totais.map((e) => e.total), 1);
+  const primeira = totais[0];
+  const ultimaEtapa = totais.at(-1);
+
+  const falhas = Object.entries(
+    filtradas.filter((l) => l.etapa === "falha").reduce<Record<string, number>>((m, l) => ({ ...m, [l.motivo || "Sem motivo"]: (m[l.motivo || "Sem motivo"] ?? 0) + l.quantidade }), {})
+  ).sort((a, b) => b[1] - a[1]);
+
+  const porOrigem = [...new Set(noPeriodo.map((l) => l.origem))]
+    .map((o) => ({ origem: o, valores: etapas.map((e) => soma(noPeriodo.filter((l) => l.origem === o && l.etapa === e.chave))) }))
+    .sort((a, b) => b.valores.reduce((x, y) => x + y, 0) - a.valores.reduce((x, y) => x + y, 0));
+
+  // no máximo dez pontos no gráfico: períodos longos são agrupados
+  const dias = Math.round((Date.parse(funil.hoje) - Date.parse(desde)) / 86400_000) + 1;
+  const tamanho = Math.max(1, Math.ceil(dias / 10));
+  const grupos = Array.from({ length: Math.ceil(dias / tamanho) }, (_, i) => {
+    const fim = diaAntes(funil.hoje, i * tamanho);
+    return { inicio: diaAntes(fim, tamanho - 1), fim };
+  }).reverse();
+  const series = etapas.map((e, i) => ({
+    nome: e.nome,
+    cor: CORES[i % CORES.length]!,
+    data: grupos.map((g) => soma(filtradas.filter((l) => l.etapa === e.chave && l.dia >= g.inicio && l.dia <= g.fim))),
+  }));
+
+  return (
+    <>
+      <div className="page-head">
+        <div><h1>Funil</h1><p>Quantos chegam em cada sistema, de onde vêm e até onde vão.</p></div>
+        {comDados.length > 0 && (
+          <div className="filtros">
+            <label className="filtro">Período
+              <select className="input" value={periodo} onChange={(e) => setPeriodo(Number(e.target.value))}>
+                <option value={7}>Últimos 7 dias</option>
+                <option value={30}>Últimos 30 dias</option>
+                <option value={90}>Últimos 90 dias</option>
+                <option value={0}>Tudo</option>
+              </select>
+            </label>
+            <label className="filtro">Origem
+              <select className="input" value={origem} onChange={(e) => setOrigem(e.target.value)}>
+                <option value="">Todas</option>
+                {[...new Set(doSistema.map((l) => l.origem))].map((o) => <option key={o} value={o}>{nomeDaOrigem(o)}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+      </div>
+
+      {Object.entries(funil.erros).map(([s, e]) => <div key={s} className="notice">Não consegui ler o funil do {sistemas.find((x) => x.slug === s)?.nome ?? s}: {e}.</div>)}
+
+      {!comDados.length ? (
+        <div className="card">
+          <h3>Nenhum sistema enviou o funil ainda</h3>
+          <p style={{ color: "var(--text-muted)" }}>Os números aparecem aqui quando o Catallogo ou o Agenndo publicar a rota /api/ywp/funil. A busca usa a mesma chave já configurada.</p>
+        </div>
+      ) : (
+        <>
+          <div className="abas" role="group" aria-label="Sistema">
+            {comDados.map((s) => (
+              <button key={s.slug} type="button" className="btn" aria-pressed={s.slug === sistema} onClick={() => setEscolhido(s.slug)}>
+                <i className="ponto" style={{ background: corDe(s.slug) }} />{s.nome}
+              </button>
+            ))}
+          </div>
+
+          <div className="card funil">
+            <h3>Do primeiro acesso ao fim, no {nome}</h3>
+            <ol>
+              {totais.map((e, i) => (
+                <li key={e.chave}>
+                  <span className="funil-nome">{e.nome}</span>
+                  <span className="funil-barra"><i style={{ width: `${(e.total / topo) * 100}%`, background: corDe(sistema) }} /></span>
+                  <strong>{numero(e.total)}</strong>
+                  <span className="funil-passo">{i ? `${parte(e.total, totais[i - 1]!.total)} da etapa anterior` : ""}</span>
+                </li>
+              ))}
+            </ol>
+            {primeira && ultimaEtapa && totais.length > 1 && (
+              <p className="funil-resumo">De cada 100 em &quot;{primeira.nome}&quot;, {primeira.total ? ((ultimaEtapa.total / primeira.total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : 0} chegam em &quot;{ultimaEtapa.nome}&quot;.</p>
+            )}
+          </div>
+
+          <div className="card" style={{ marginBottom: 14 }}>
+            <h3>Ao longo do tempo</h3>
+            <LineChart unidade="n" labels={grupos.map((g) => diaMes(g.fim))} series={series} />
+          </div>
+
+          <div className="grid-2">
+            <div className="card table-wrap origem">
+              <h3>Por origem</h3>
+              <table className="t">
+                <thead><tr><th>Origem</th>{etapas.map((e) => <th key={e.chave} className="num">{e.nome}</th>)}<th className="num">Do início ao fim</th></tr></thead>
+                <tbody>
+                  {porOrigem.map((o) => (
+                    <tr key={o.origem}>
+                      <td>{nomeDaOrigem(o.origem)}</td>
+                      {o.valores.map((v, i) => <td key={etapas[i]!.chave} className="num">{numero(v)}</td>)}
+                      <td className="num"><strong>{parte(o.valores.at(-1) ?? 0, o.valores[0] ?? 0)}</strong></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="card table-wrap">
+              <h3>Logins que falharam</h3>
+              {falhas.length ? (
+                <table className="t">
+                  <thead><tr><th>Motivo</th><th className="num">Vezes</th></tr></thead>
+                  <tbody>{falhas.map(([m, v]) => <tr key={m}><td>{m}</td><td className="num">{numero(v)}</td></tr>)}</tbody>
+                </table>
+              ) : (
+                <p style={{ color: "var(--text-muted)" }}>Nenhuma falha no período.</p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      <Fonte itens={[
+        ["Contagens", "Cada sistema soma por dia, etapa e origem. Não há cookie, IP nem dado de pessoa."],
+        ["Percentuais", "Comparam totais do período. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
+        ["Origem", "Vem do endereço de onde a pessoa chegou e dos parâmetros do link. Contas antigas aparecem como sem registro."],
+        ["Aviso de login", "Aparece em todo o painel quando, entre ontem e hoje, há 10 ou mais cliques em entrar e menos de 30% viram entrada."],
+      ]} />
+    </>
+  );
+}

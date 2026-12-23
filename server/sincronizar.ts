@@ -1,5 +1,7 @@
 // Puxa de cada sistema o resumo e os pagamentos. Um sistema fora do ar não trava os outros.
 import { sistemas } from "../src/lib/empresa";
+import { gravarFunil } from "./funil";
+import { gravarConfig } from "./dados";
 import type { Banco, Env, Resumo } from "./tipos";
 
 export type Fonte = { slug: string; nome: string; url: string; chave: string };
@@ -74,6 +76,18 @@ async function sincronizarFonte(db: Banco, fonte: Fonte, buscar: typeof fetch, a
   return pagamentos.length;
 }
 
+/** O funil é à parte: se falhar, o dinheiro continua atualizado. Quem ainda não tem a rota responde 404. */
+async function sincronizarFunil(db: Banco, fonte: Fonte, buscar: typeof fetch) {
+  let falha = "";
+  try {
+    await gravarFunil(db, fonte.slug, await ler<unknown>(fonte, "/api/ywp/funil", buscar));
+  } catch (e) {
+    const mensagem = e instanceof Error ? e.message : "falha";
+    if (!mensagem.endsWith("respondeu 404")) falha = mensagem;
+  }
+  await gravarConfig(db, `funil_erro_${fonte.slug}`, falha);
+}
+
 export async function sincronizar(env: Env, db: Banco, buscar: typeof fetch = fetch, agora = new Date()) {
   const resultado: { sistema: string; pagamentos: number; erro: string | null }[] = [];
   for (const fonte of fontes(env)) {
@@ -81,6 +95,7 @@ export async function sincronizar(env: Env, db: Banco, buscar: typeof fetch = fe
     let erro: string | null = null;
     try {
       pagamentos = await sincronizarFonte(db, fonte, buscar, agora);
+      await sincronizarFunil(db, fonte, buscar);
     } catch (e) {
       erro = e instanceof Error ? e.message : "falha";
     }

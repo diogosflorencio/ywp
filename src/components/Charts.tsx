@@ -146,7 +146,7 @@ export function LineChart({ series, labels, height = 280, unidade = "R$" }: { se
   return (
     <>
       <div className="grafico">
-        <svg className="chart" viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={`${series.map((s) => s.nome).join(", ")}. Use as setas para ler cada mês.`} {...eventos}>
+        <svg className="chart" viewBox={`0 0 ${w} ${height}`} width="100%" role="img" aria-label={`${series.map((s) => s.nome).join(", ")}. Use as setas para ler cada ponto.`} {...eventos}>
           <Eixo max={max} w={w} y={y} l={pad.l} />
           {visiveis[0] && <path d={`${path(visiveis[0].data)} L${x(ult)},${y(0)} L${x(0)},${y(0)} Z`} fill={visiveis[0].cor} opacity="0.16" />}
           {ativo !== null && <line x1={x(ativo)} x2={x(ativo)} y1={pad.t - 8} y2={y(0)} stroke="var(--text-muted)" strokeDasharray="3 3" />}
@@ -154,7 +154,7 @@ export function LineChart({ series, labels, height = 280, unidade = "R$" }: { se
             <g key={s.nome}>
               <path className="traco" d={path(s.data)} fill="none" stroke={s.cor} strokeWidth="3" strokeLinejoin="round" pathLength={1} />
               {s.data.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={ativo === i ? 7 : 4.5} fill={ativo === i ? s.cor : "var(--bg-elev)"} stroke={s.cor} strokeWidth="2.5" />)}
-              {ativo === null && <text className="valor" x={x(ult) + 6} y={y(s.data[ult]!) - 10} textAnchor="end">{formatar(s.data[ult]!, unidade)}</text>}
+              {ativo === null && visiveis.length <= 3 && <text className="valor" x={x(ult) + 6} y={y(s.data[ult]!) - 10} textAnchor="end">{formatar(s.data[ult]!, unidade)}</text>}
             </g>
           ))}
           {labels.map((l, i) => <text key={l} x={x(i)} y={height - 8} textAnchor="middle">{l}</text>)}

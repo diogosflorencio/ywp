@@ -11,7 +11,7 @@ const chamar = (env: Env, caminho: string, init: RequestInit = {}) => atender(ne
 const sessao = async (env: Env, email = base.OPERADOR_EMAIL!, quando?: number) => (await criarSessao(env, email, quando)).split(";")[0]!;
 
 const PROTEGIDAS: [string, string][] = [
-  ["GET", "painel"], ["GET", "notas"], ["GET", "custos"], ["GET", "planos"], ["GET", "auth/eu"], ["GET", "empresa"], ["POST", "empresa"],
+  ["GET", "painel"], ["GET", "notas"], ["GET", "custos"], ["GET", "planos"], ["GET", "funil"], ["GET", "auth/eu"], ["GET", "empresa"], ["POST", "empresa"],
   ["GET", "notas/catallogo:1/xml"], ["POST", "sincronizar"], ["POST", "site"], ["POST", "config"],
   ["POST", "custos"], ["POST", "custos/1/confirmar"], ["DELETE", "custos/1"], ["POST", "planos/cartao"],
   ["POST", "planos/apagar-cartao"], ["POST", "notas/catallogo:1/emitir"], ["POST", "notas/catallogo:1/cancelar"],

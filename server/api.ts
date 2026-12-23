@@ -3,6 +3,8 @@ import { aConfirmar, calcular, proximoMes } from "./metricas";
 import { limparSite, padrao } from "../src/lib/site";
 import { limparFicha } from "../src/lib/ficha";
 import { lerQuadro, mudarQuadro } from "./planos";
+import { lerFunil } from "./funil";
+import { alertas, diaAntes } from "../src/lib/funil";
 import { notasDoCliente, xmlDoCliente, sistemaDaChave } from "./clientes";
 import { conferirGoogle, criarSessao, encerrarSessao, lerSessao, loginConfigurado } from "./sessao";
 import { fontes, sincronizar } from "./sincronizar";
@@ -109,6 +111,9 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
     return json({ sistemas, notas: await rodada(env, db) });
   }
 
+  const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  if (caminho === "funil" && metodo === "GET") return json({ hoje: hoje(), ...(await lerFunil(db, diaAntes(hoje(), 400))) });
+
   if (caminho === "painel" && metodo === "GET") {
     const [pagamentos, custos, resumos, config, sincronizacoes, notas] = await Promise.all([
       lerPagamentos(db), lerCustos(db), lerResumos(db), lerConfig(db), lerSincronizacoes(db), lerNotas(db),
@@ -119,7 +124,8 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
       notasPendentes: faltaParaEmitir(env).length ? 0 : pagamentos.filter((p) => prontaParaConfirmar(env, p, porId.get(p.id), config)).length,
       sincronizacoes,
       conectados: fontes(env).map((f) => f.slug),
-      custosAConfirmar: aConfirmar(custos, new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 7)).length,
+      custosAConfirmar: aConfirmar(custos, hoje().slice(0, 7)).length,
+      alertasFunil: alertas((await lerFunil(db, diaAntes(hoje(), 1))).linhas, hoje()),
     });
   }
 

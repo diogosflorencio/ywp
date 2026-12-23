@@ -1,0 +1,41 @@
+// Formato do funil e as contas feitas em cima dele, no painel e no servidor.
+export type LinhaFunil = { sistema: string; dia: string; etapa: string; origem: string; motivo: string; quantidade: number };
+export type Etapa = { chave: string; nome: string };
+export type Funil = { linhas: LinhaFunil[]; etapas: Record<string, Etapa[]>; erros: Record<string, string> };
+export type Alerta = { sistema: string; cliques: number; entradas: number };
+
+export const origens: Record<string, string> = {
+  google: "Google",
+  anuncio_google: "Anúncio no Google",
+  anuncio_meta: "Anúncio no Instagram ou Facebook",
+  instagram: "Instagram",
+  direto: "Direto",
+  outros: "Outros",
+  sem_origem: "Sem registro",
+};
+
+export const nomeDaOrigem = (o: string) => origens[o] ?? o;
+
+/** Etapas que não entram no desenho do funil: voltar a entrar e falhar não são um passo novo. */
+export const FORA_DO_FUNIL = ["entrou", "falha"];
+
+export const MINIMO_CLIQUES = 10;
+export const MINIMO_ENTRADAS = 0.3;
+
+export const diaAntes = (dia: string, n: number) => {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Muita gente clicando em entrar e quase ninguém entrando, hoje e ontem, é erro no login. */
+export function alertas(linhas: LinhaFunil[], hoje: string): Alerta[] {
+  const desde = diaAntes(hoje, 1);
+  const recentes = linhas.filter((l) => l.dia >= desde);
+  return [...new Set(recentes.map((l) => l.sistema))].flatMap((sistema) => {
+    const soma = (etapa: string) => recentes.filter((l) => l.sistema === sistema && l.etapa === etapa).reduce((a, l) => a + l.quantidade, 0);
+    const cliques = soma("clique");
+    const entradas = soma("entrou");
+    return cliques >= MINIMO_CLIQUES && entradas < cliques * MINIMO_ENTRADAS ? [{ sistema, cliques, entradas }] : [];
+  });
+}

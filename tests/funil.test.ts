@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { conferirFunil, gravarFunil, lerFunil } from "../server/funil";
+import { sincronizar } from "../server/sincronizar";
+import { alertas, type LinhaFunil } from "../src/lib/funil";
+import { bancoDeTeste } from "./banco";
+
+const linha = (etapa: string, quantidade: number, dia = "2027-01-10"): LinhaFunil => ({ sistema: "catallogo", dia, etapa, origem: "google", motivo: "", quantidade });
+const envio = { etapas: [{ chave: "visita", nome: "Visitou" }], dias: [{ dia: "2027-01-10", etapa: "visita", origem: "google", quantidade: 5 }] };
+
+describe("funil", () => {
+  it("descarta o que foge do formato e soma linhas repetidas", () => {
+    const { etapas, linhas } = conferirFunil({
+      etapas: [...envio.etapas, { chave: "DROP TABLE", nome: "x" }],
+      dias: [...envio.dias, ...envio.dias, { dia: "ontem", etapa: "visita", quantidade: 1 }, { dia: "2027-01-10", etapa: "visita", quantidade: -1 }, null],
+    });
+    expect(etapas).toHaveLength(1);
+    expect(linhas).toEqual([{ dia: "2027-01-10", etapa: "visita", origem: "google", motivo: "", quantidade: 10 }]);
+    expect(() => conferirFunil({})).toThrow();
+  });
+
+  it("receber de novo o mesmo dia troca o total, sem somar", async () => {
+    const db = bancoDeTeste();
+    await gravarFunil(db, "catallogo", envio);
+    await gravarFunil(db, "catallogo", { ...envio, dias: [{ ...envio.dias[0], quantidade: 9 }] });
+    const f = await lerFunil(db);
+    expect(f.linhas).toMatchObject([{ sistema: "catallogo", quantidade: 9 }]);
+    expect(f.etapas.catallogo).toEqual(envio.etapas);
+  });
+
+  it("sistema sem a rota não vira erro e não atrapalha os pagamentos", async () => {
+    const db = bancoDeTeste();
+    const resposta = (funil: number) =>
+      (async (url: string) => {
+        if (url.endsWith("/funil")) return new Response("{}", { status: funil });
+        if (url.endsWith("/resumo")) return Response.json({ assinaturas: {} });
+        return Response.json({ pagamentos: [] });
+      }) as unknown as typeof fetch;
+    const env = { CHAVE_CATALLOGO: "a".repeat(48) };
+    expect((await sincronizar(env, db, resposta(404)))[0]!.erro).toBeNull();
+    expect((await lerFunil(db)).erros).toEqual({});
+    expect((await sincronizar(env, db, resposta(500)))[0]!.erro).toBeNull();
+    expect((await lerFunil(db)).erros.catallogo).toContain("500");
+  });
+
+  it("avisa quando muitos clicam em entrar e poucos entram", () => {
+    expect(alertas([linha("clique", 12), linha("entrou", 2)], "2027-01-11")).toEqual([{ sistema: "catallogo", cliques: 12, entradas: 2 }]);
+    expect(alertas([linha("clique", 12), linha("entrou", 8)], "2027-01-11")).toEqual([]);
+    expect(alertas([linha("clique", 9)], "2027-01-11")).toEqual([]);
+    expect(alertas([linha("clique", 50, "2027-01-01")], "2027-01-11")).toEqual([]);
+  });
+});

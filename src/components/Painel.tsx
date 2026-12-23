@@ -4,6 +4,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { diaHora } from "@/lib/format";
+import Link from "next/link";
+import type { Alerta } from "@/lib/funil";
+import { sistemas } from "@/lib/empresa";
 import type { Painel } from "../../server/metricas";
 
 export type Dados = Painel & {
@@ -11,6 +14,7 @@ export type Dados = Painel & {
   conectados: string[];
   notasPendentes: number;
   custosAConfirmar: number;
+  alertasFunil: Alerta[];
 };
 
 const Contexto = createContext<{ dados: Dados; recarregar: () => Promise<void> } | null>(null);
@@ -80,6 +84,11 @@ export default function ProvedorPainel({ children }: { children: React.ReactNode
       {!dados.conectados.length && <div className="notice">Nenhum sistema conectado. Configure as chaves CHAVE_CATALLOGO e CHAVE_AGENNDO.</div>}
       {dados.sincronizacoes.filter((s) => s.erro).map((s) => (
         <div key={s.sistema} className="notice">Não consegui atualizar {s.sistema}: {s.erro}. Os números dele são os da última vez que deu certo.</div>
+      ))}
+      {dados.alertasFunil.map((a) => (
+        <div key={a.sistema} className="notice" role="alert">
+          Login com problema no {sistemas.find((s) => s.slug === a.sistema)?.nome ?? a.sistema}: {a.cliques} cliques em entrar e {a.entradas} {a.entradas === 1 ? "entrada" : "entradas"} entre ontem e hoje. <Link href="/operacoes/funil/">Ver o funil</Link>
+        </div>
       ))}
       {children}
     </Contexto.Provider>
