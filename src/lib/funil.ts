@@ -28,6 +28,19 @@ export const diaAntes = (dia: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+/**
+ * Contas e assinaturas vêm do banco de cada sistema, desde sempre. Visitas só a partir do dia em que
+ * o contador entrou no ar. Para as porcentagens, separa o que é de antes disso.
+ */
+export function separarPelaContagem(linhas: LinhaFunil[], todasDoSistema: LinhaFunil[]) {
+  const inicio = todasDoSistema.filter((l) => l.etapa === "visita").map((l) => l.dia).sort()[0];
+  return {
+    inicio,
+    comparaveis: inicio ? linhas.filter((l) => l.dia >= inicio) : linhas,
+    antes: inicio ? linhas.filter((l) => l.dia < inicio) : [],
+  };
+}
+
 /** Muita gente clicando em entrar e quase ninguém entrando, hoje e ontem, é erro no login. */
 export function alertas(linhas: LinhaFunil[], hoje: string): Alerta[] {
   const desde = diaAntes(hoje, 1);

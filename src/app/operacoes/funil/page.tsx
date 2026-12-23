@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { sistemas } from "@/lib/empresa";
 import { corDe } from "@/lib/cores";
 import { pct } from "@/lib/format";
-import { diaAntes, FORA_DO_FUNIL, nomeDaOrigem, type Funil, type LinhaFunil } from "@/lib/funil";
+import { diaAntes, FORA_DO_FUNIL, nomeDaOrigem, separarPelaContagem, type Funil, type LinhaFunil } from "@/lib/funil";
 
 const CORES = ["#b49cff", "#5fc9ff", "#6fe3b2", "#ffb454", "#ff7a8a", "#f59ad0", "#e6e08a", "#a8b0c0"];
 const soma = (linhas: LinhaFunil[]) => linhas.reduce((a, l) => a + l.quantidade, 0);
@@ -39,18 +39,22 @@ export default function PaginaFunil() {
   const desde = periodo ? diaAntes(funil.hoje, periodo - 1) : (doSistema[0]?.dia ?? funil.hoje);
   const noPeriodo = doSistema.filter((l) => l.dia >= desde);
   const filtradas = origem ? noPeriodo.filter((l) => l.origem === origem) : noPeriodo;
+  const { inicio, comparaveis, antes } = separarPelaContagem(filtradas, doSistema);
+  const desdeContagem = separarPelaContagem(noPeriodo, doSistema).comparaveis;
   const etapas = (funil.etapas[sistema] ?? []).filter((e) => !FORA_DO_FUNIL.includes(e.chave));
-  const totais = etapas.map((e) => ({ ...e, total: soma(filtradas.filter((l) => l.etapa === e.chave)) }));
+  const totais = etapas.map((e) => ({ ...e, total: soma(comparaveis.filter((l) => l.etapa === e.chave)) }));
+  // o que é de antes da contagem de visitas aparece à parte
+  const anteriores = etapas.map((e) => ({ nome: e.nome, total: soma(antes.filter((l) => l.etapa === e.chave)) })).filter((e) => e.total > 0);
   const topo = Math.max(...totais.map((e) => e.total), 1);
   const primeira = totais[0];
   const ultimaEtapa = totais.at(-1);
 
   const falhas = Object.entries(
-    filtradas.filter((l) => l.etapa === "falha").reduce<Record<string, number>>((m, l) => ({ ...m, [l.motivo || "Sem motivo"]: (m[l.motivo || "Sem motivo"] ?? 0) + l.quantidade }), {})
+    comparaveis.filter((l) => l.etapa === "falha").reduce<Record<string, number>>((m, l) => ({ ...m, [l.motivo || "Sem motivo"]: (m[l.motivo || "Sem motivo"] ?? 0) + l.quantidade }), {})
   ).sort((a, b) => b[1] - a[1]);
 
-  const porOrigem = [...new Set(noPeriodo.map((l) => l.origem))]
-    .map((o) => ({ origem: o, valores: etapas.map((e) => soma(noPeriodo.filter((l) => l.origem === o && l.etapa === e.chave))) }))
+  const porOrigem = [...new Set(desdeContagem.map((l) => l.origem))]
+    .map((o) => ({ origem: o, valores: etapas.map((e) => soma(desdeContagem.filter((l) => l.origem === o && l.etapa === e.chave))) }))
     .sort((a, b) => b.valores.reduce((x, y) => x + y, 0) - a.valores.reduce((x, y) => x + y, 0));
 
   // no máximo dez pontos no gráfico: períodos longos são agrupados
@@ -122,6 +126,9 @@ export default function PaginaFunil() {
             {primeira && ultimaEtapa && totais.length > 1 && (
               <p className="funil-resumo">De cada 100 em &quot;{primeira.nome}&quot;, {primeira.total ? ((ultimaEtapa.total / primeira.total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : 0} chegam em &quot;{ultimaEtapa.nome}&quot;.</p>
             )}
+            {inicio && anteriores.length > 0 && (
+              <p className="funil-resumo">Visitas contadas desde {diaMes(inicio)}/{inicio.slice(0, 4)}. Antes disso, fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
+            )}
           </div>
 
           <div className="card" style={{ marginBottom: 14 }}>
@@ -162,7 +169,7 @@ export default function PaginaFunil() {
 
       <Fonte itens={[
         ["Contagens", "Cada sistema soma por dia, etapa e origem. Não há cookie, IP nem dado de pessoa."],
-        ["Percentuais", "Comparam totais do período. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
+        ["Percentuais", "Comparam totais do período, desde o primeiro dia com visitas contadas. Cliques incluem quem já tinha conta. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
         ["Origem", "Vem do endereço de onde a pessoa chegou e dos parâmetros do link. Contas antigas aparecem como sem registro."],
         ["Aviso de login", "Aparece em todo o painel quando, entre ontem e hoje, há 10 ou mais cliques em entrar e menos de 30% viram entrada."],
       ]} />

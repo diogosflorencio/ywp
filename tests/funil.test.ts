@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { conferirFunil, gravarFunil, lerFunil } from "../server/funil";
 import { sincronizar } from "../server/sincronizar";
-import { alertas, type LinhaFunil } from "../src/lib/funil";
+import { alertas, separarPelaContagem, type LinhaFunil } from "../src/lib/funil";
 import { bancoDeTeste } from "./banco";
 
 const linha = (etapa: string, quantidade: number, dia = "2027-01-10"): LinhaFunil => ({ sistema: "catallogo", dia, etapa, origem: "google", motivo: "", quantidade });
@@ -40,6 +40,15 @@ describe("funil", () => {
     expect((await lerFunil(db)).erros).toEqual({});
     expect((await sincronizar(env, db, resposta(500)))[0]!.erro).toBeNull();
     expect((await lerFunil(db)).erros.catallogo).toContain("500");
+  });
+
+  it("não usa nas porcentagens o que é de antes da contagem de visitas", () => {
+    const linhas = [linha("conta", 40, "2027-01-01"), linha("visita", 10), linha("conta", 2)];
+    const r = separarPelaContagem(linhas, linhas);
+    expect(r.inicio).toBe("2027-01-10");
+    expect(r.comparaveis.map((l) => l.quantidade)).toEqual([10, 2]);
+    expect(r.antes.map((l) => l.quantidade)).toEqual([40]);
+    expect(separarPelaContagem([linhas[0]!], [linhas[0]!]).comparaveis).toHaveLength(1);
   });
 
   it("avisa quando muitos clicam em entrar e poucos entram", () => {
