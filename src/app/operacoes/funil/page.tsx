@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import { sistemas } from "@/lib/empresa";
 import { corDe } from "@/lib/cores";
 import { pct } from "@/lib/format";
-import { diaAntes, FORA_DO_FUNIL, nomeDaOrigem, separarPelaContagem, type Funil, type LinhaFunil } from "@/lib/funil";
+import { diaAntes, FORA_DO_FUNIL, nomeDaOrigem, depoisDoClique, separarPelaContagem, type Funil, type LinhaFunil } from "@/lib/funil";
 
 const CORES = ["#b49cff", "#5fc9ff", "#6fe3b2", "#ffb454", "#ff7a8a", "#f59ad0", "#e6e08a", "#a8b0c0"];
 const soma = (linhas: LinhaFunil[]) => linhas.reduce((a, l) => a + l.quantidade, 0);
@@ -48,6 +48,12 @@ export default function PaginaFunil() {
   const anteriores = etapas.map((e) => ({ nome: e.nome, total: soma(antes.filter((l) => l.etapa === e.chave)) })).filter((e) => e.total > 0);
   const primeira = totais[0];
   const ultimaEtapa = totais.at(-1);
+
+  const clique = depoisDoClique(filtradas, doSistema);
+  const temClientes = doSistema.some((l) => l.etapa === "conta_cliente");
+  // métrica à parte: tem histórico próprio e não depende das visitas
+  const clientes = soma(filtradas.filter((l) => l.etapa === "conta_cliente"));
+  const dataCurta = (d: string) => `${diaMes(d)}/${d.slice(0, 4)}`;
 
   const falhas = Object.entries(
     comparaveis.filter((l) => l.etapa === "falha").reduce<Record<string, number>>((m, l) => ({ ...m, [l.motivo || "Sem motivo"]: (m[l.motivo || "Sem motivo"] ?? 0) + l.quantidade }), {})
@@ -113,14 +119,39 @@ export default function PaginaFunil() {
 
           <div className="card funil">
             <h3>Do primeiro acesso ao fim, no {nome}</h3>
+            {inicio && <p className="funil-desde">Contando desde {dataCurta(inicio)}.{desde <= inicio && periodo > 0 ? " Os períodos que começam antes disso mostram os mesmos dias." : ""}</p>}
             <Forma etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))} />
             {primeira && ultimaEtapa && totais.length > 1 && (
               <p className="funil-resumo">De cada 100 em &quot;{primeira.nome}&quot;, {primeira.total ? ((ultimaEtapa.total / primeira.total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : 0} chegam em &quot;{ultimaEtapa.nome}&quot;.</p>
             )}
             {inicio && anteriores.length > 0 && (
-              <p className="funil-resumo">Visitas contadas desde {diaMes(inicio)}/{inicio.slice(0, 4)}. Antes disso, fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
+              <p className="funil-resumo">Antes de {dataCurta(inicio)}, neste período e fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
             )}
           </div>
+
+          {clique && clique.cliques > 0 && (
+            <div className="card table-wrap clique" style={{ marginBottom: 14 }}>
+              <h3>O que aconteceu com quem clicou em entrar</h3>
+              <table className="t">
+                <tbody>
+                  <tr><td><strong>Clicaram</strong></td><td className="num"><strong>{numero(clique.cliques)}</strong></td><td className="num" /></tr>
+                  <tr><td><strong>Entraram</strong></td><td className="num"><strong>{numero(clique.entrou)}</strong></td><td className="num">{parte(clique.entrou, clique.cliques)}</td></tr>
+                  {clique.partes.map((p) => <tr key={p.nome}><td className="sub">{p.nome}</td><td className="num">{numero(p.total)}</td><td className="num">{parte(p.total, clique.cliques)}</td></tr>)}
+                  <tr><td><strong>Não entraram</strong></td><td className="num"><strong>{numero(clique.naoEntrou)}</strong></td><td className="num">{parte(clique.naoEntrou, clique.cliques)}</td></tr>
+                  {falhas.map(([m, v]) => <tr key={m}><td className="sub">Falha: {m}</td><td className="num">{numero(v)}</td><td className="num" /></tr>)}
+                </tbody>
+              </table>
+              <p className="funil-resumo">Cliques contados desde {dataCurta(clique.inicio)}. Quem não entrou pode ter desistido sem falha registrada.</p>
+            </div>
+          )}
+
+          {temClientes && (
+            <div className="card kpi" style={{ marginBottom: 14 }}>
+              <div className="label">Contas de clientes criadas no período</div>
+              <div className="value">{numero(clientes)}</div>
+              <div className="delta">Métrica à parte, fora do funil de quem assina.</div>
+            </div>
+          )}
 
           <div className="card" style={{ marginBottom: 14 }}>
             <h3>De onde vêm e onde param</h3>
@@ -135,33 +166,20 @@ export default function PaginaFunil() {
             <LineChart unidade="n" labels={grupos.map((g) => diaMes(g.fim))} series={series} />
           </div>
 
-          <div className="grid-2">
-            <div className="card table-wrap origem">
-              <h3>Por origem</h3>
-              <table className="t">
-                <thead><tr><th>Origem</th>{etapas.map((e) => <th key={e.chave} className="num">{e.nome}</th>)}<th className="num">Do início ao fim</th></tr></thead>
-                <tbody>
-                  {porOrigem.map((o) => (
-                    <tr key={o.origem}>
-                      <td>{nomeDaOrigem(o.origem)}</td>
-                      {o.valores.map((v, i) => <td key={etapas[i]!.chave} className="num">{numero(v)}</td>)}
-                      <td className="num"><strong>{parte(o.valores.at(-1) ?? 0, o.valores[0] ?? 0)}</strong></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="card table-wrap">
-              <h3>Logins que falharam</h3>
-              {falhas.length ? (
-                <table className="t">
-                  <thead><tr><th>Motivo</th><th className="num">Vezes</th></tr></thead>
-                  <tbody>{falhas.map(([m, v]) => <tr key={m}><td>{m}</td><td className="num">{numero(v)}</td></tr>)}</tbody>
-                </table>
-              ) : (
-                <p style={{ color: "var(--text-muted)" }}>Nenhuma falha no período.</p>
-              )}
-            </div>
+          <div className="card table-wrap origem" style={{ marginBottom: 14 }}>
+            <h3>Por origem</h3>
+            <table className="t">
+              <thead><tr><th>Origem</th>{etapas.map((e) => <th key={e.chave} className="num">{e.nome}</th>)}<th className="num">Do início ao fim</th></tr></thead>
+              <tbody>
+                {porOrigem.map((o) => (
+                  <tr key={o.origem}>
+                    <td>{nomeDaOrigem(o.origem)}</td>
+                    {o.valores.map((v, i) => <td key={etapas[i]!.chave} className="num">{numero(v)}</td>)}
+                    <td className="num"><strong>{parte(o.valores.at(-1) ?? 0, o.valores[0] ?? 0)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </>
       )}

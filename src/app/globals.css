@@ -688,12 +688,16 @@ button.nova-coluna:hover { color: var(--text); border-color: var(--accent); }
 .funil-faixa i { display: block; height: 100%; }
 .funil-valor strong { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
 .funil-valor small { color: var(--text-muted); font-size: 12px; }
+.funil-valor small span:first-child::after { content: ","; }
 .funil-ligacao { grid-column: 2; height: 14px; opacity: .45; }
 .sankey { overflow-x: auto; }
 .sankey path { transition: opacity .15s; cursor: pointer; }
 .sankey path:focus-visible { outline: 1px solid var(--accent); }
 .funil-resumo { color: var(--text-muted); font-size: 13px; }
 .funil-resumo { margin-top: 14px; }
+.funil-desde { color: var(--text-muted); font-size: 13px; margin: -6px 0 14px; }
+.clique table.t { white-space: normal; }
+table.t td.sub { padding-left: 26px; color: var(--text-muted); }
 .notice a { color: inherit; font-weight: 600; }
 .origem table.t { white-space: normal; }
 .origem table.t th { vertical-align: bottom; }

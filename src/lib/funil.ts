@@ -16,8 +16,8 @@ export const origens: Record<string, string> = {
 
 export const nomeDaOrigem = (o: string) => origens[o] ?? o;
 
-/** Etapas que não entram no desenho do funil: voltar a entrar e falhar não são um passo novo. */
-export const FORA_DO_FUNIL = ["entrou", "falha"];
+/** Etapas que não entram no desenho do funil: voltar a entrar, falhar e ser cliente não são um passo de quem assina. */
+export const FORA_DO_FUNIL = ["entrou", "falha", "acesso", "acesso_cliente", "conta_cliente"];
 
 export const MINIMO_CLIQUES = 10;
 export const MINIMO_ENTRADAS = 0.3;
@@ -39,6 +39,32 @@ export function separarPelaContagem(linhas: LinhaFunil[], todasDoSistema: LinhaF
     comparaveis: inicio ? linhas.filter((l) => l.dia >= inicio) : linhas,
     antes: inicio ? linhas.filter((l) => l.dia < inicio) : [],
   };
+}
+
+const ENTRADAS = [
+  ["conta", "Criaram conta"],
+  ["acesso", "Já tinham conta"],
+  ["acesso_cliente", "Clientes que já tinham conta"],
+] as const;
+
+/**
+ * O que aconteceu com quem clicou em entrar: clique = entrou + não entrou. As partes de "entrou" nunca
+ * passam dele, e o que não tem detalhe fica à parte. Só conta a partir do primeiro dia com clique.
+ */
+export function depoisDoClique(linhas: LinhaFunil[], todasDoSistema: LinhaFunil[]) {
+  const inicio = todasDoSistema.filter((l) => l.etapa === "clique").map((l) => l.dia).sort()[0];
+  if (!inicio) return null;
+  const soma = (etapa: string) => linhas.filter((l) => l.dia >= inicio && l.etapa === etapa).reduce((a, l) => a + l.quantidade, 0);
+  const cliques = soma("clique");
+  const entrou = Math.min(cliques, soma("entrou"));
+  let resto = entrou;
+  const partes: { nome: string; total: number }[] = ENTRADAS.map(([etapa, nome]) => {
+    const total = Math.min(resto, soma(etapa));
+    resto -= total;
+    return { nome, total };
+  });
+  partes.push({ nome: "Entraram, sem detalhe", total: resto });
+  return { inicio, cliques, entrou, naoEntrou: cliques - entrou, partes: partes.filter((p) => p.total > 0) };
 }
 
 /** Muita gente clicando em entrar e quase ninguém entrando, hoje e ontem, é erro no login. */
