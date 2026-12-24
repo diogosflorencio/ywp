@@ -104,7 +104,8 @@ export default function SiteFooter() {
                 <a href={`mailto:${email}`}>{email}</a>
                 <a href={`mailto:${suporte}`}>{suporte}</a>
                 <span>CNPJ: {empresa.cnpj}</span>
-                <span>Endereço: {textoDe(site, "endereco")}</span>
+                {/* só aparece se alguém preencher em Operações, Empresa */}
+                {!["", "a definir"].includes(textoDe(site, "endereco")) && <span>Endereço: {textoDe(site, "endereco")}</span>}
               </div>
             </div>
 
