@@ -12,7 +12,7 @@ import { Calendario, Retroativo } from "./Prazos";
 import Receitas from "./Receitas";
 import { Contador, Obrigacoes, Relatorio, Riscos, Simulador } from "./Outras";
 
-const abas = { "Passo a passo": Plano, Situação: Situacao, Calendário: Calendario, Retroativo, Receitas, Simulador, Obrigações: Obrigacoes, Contador, Riscos, Relatório: Relatorio };
+const abas = { "Passo a passo": Plano, Situação: Situacao, Calendário: Calendario, Retroativo, Receitas, Simulador, Obrigações: Obrigacoes, "Perguntas ao contador": Contador, Riscos, Relatório: Relatorio };
 type Nome = keyof typeof abas;
 
 export default function Fiscal() {

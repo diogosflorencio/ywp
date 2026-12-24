@@ -110,7 +110,7 @@ export default function Plano({ d }: Aba) {
           <li>Confirmar a opção pelo Simples e o CNAE. Licenciar software está no Anexo III ou V, conforme o Fator R. <Lei de="anexos" /></li>
           <li>Abrir a conta bancária do CNPJ e passar os recebimentos (Stripe, AbacatePay, Pix) para ela.</li>
           <li>Ter Gov.br prata ou ouro. Para automatizar, certificado digital e-CNPJ A1.</li>
-          <li>Perguntar ao contador o que está em Contador, uma vez, e anotar as respostas.</li>
+          <li>Perguntar ao contador o que está em Perguntas ao contador, uma vez, e anotar as respostas.</li>
         </ol>
       </div>
 
