@@ -1,7 +1,7 @@
 "use client";
 
 import { reais } from "@/lib/format";
-import { aplica, competencias, entradas, mesLocal, naturezas, obrigacoes, retroativo, riscos, totais, vencimento, obrigacaoDe, type Perfil } from "@/lib/fiscal";
+import { aplica, competencias, entradas, mesLocal, mesesDoSimples, naturezas, noSimples, obrigacoes, retroativo, riscos, totais, vencimento, obrigacaoDe, type Perfil } from "@/lib/fiscal";
 import { Escolha, SeloBase, Texto, dataBR, emReais, enviar, mesBR, paraCentavos, useRascunho, type Aba } from "./comum";
 
 /** Próximos vencimentos a partir de hoje, do que se aplica ou ainda está a confirmar. */
@@ -12,7 +12,7 @@ function proximos(perfil: Perfil, hoje: string) {
   return candidatos
     .map((x) => ({ ...x, vence: vencimento(x.chave, x.competencia)!, ob: obrigacaoDe(x.chave)! }))
     // folha e DCTFWeb só entram quando o cadastro diz que há pró-labore ou funcionário
-    .filter((x) => x.vence >= hoje && (x.chave === "pgdas" || x.chave === "defis" ? aplica(x.ob, perfil) !== "não" : aplica(x.ob, perfil) === "sim"))
+    .filter((x) => x.vence >= hoje && ((x.chave !== "pgdas" && x.chave !== "defis") || noSimples(perfil, x.competencia)) && (x.chave === "pgdas" || x.chave === "defis" ? aplica(x.ob, perfil) !== "não" : aplica(x.ob, perfil) === "sim"))
     .sort((a, b) => a.vence.localeCompare(b.vence))
     .slice(0, 6);
 }
@@ -22,7 +22,7 @@ export default function Situacao({ d, salvar }: Aba) {
   const lista = entradas(d.pagamentos, d.lancamentos, d.regras, d.ajustes);
   const ano = d.hoje.slice(0, 4);
   const t = totais(lista.filter((e) => mesLocal(e.data).startsWith(ano)));
-  const r = retroativo(lista, competencias(p, d.hoje), d.hoje).filter((x) => x.atrasado);
+  const r = retroativo(lista, mesesDoSimples(p, d.hoje), d.hoje).filter((x) => x.atrasado);
   const soma = (f: (x: (typeof r)[number]) => number) => r.reduce((a, x) => a + f(x), 0);
   const custoFixo = d.custos.filter((c) => c.tipo === "obrigatório").reduce((a, c) => a + c.mensal, 0);
   const custoTotal = d.custos.reduce((a, c) => a + c.mensal, 0);
@@ -36,9 +36,9 @@ export default function Situacao({ d, salvar }: Aba) {
   const perguntas: [string, string][] = [
     ["O que preciso fazer?", faltaCadastro ? "Primeiro, completar o cadastro abaixo. Depois, consultar pendências no e-CAC e conferir o calendário." : `Acompanhar o calendário. ${alertas.length} pontos abertos em Riscos.`],
     ["Quando?", prox.length ? prox.map((x) => `${x.ob.nome} ${mesBR(x.competencia)}: ${dataBR(x.vence)}`).join(" · ") : "Nenhum vencimento próximo para o regime informado."],
-    ["Quanto pode custar o atraso?", `Se o CNPJ for do Simples e nada foi entregue: cerca de ${reais(soma((x) => x.a.total))} sem faturamento (cenário A) ou ${reais(soma((x) => x.b.total))} se as receitas forem do CNPJ (cenário B, 6%). É hipótese, não débito.`],
+    ["Quanto pode custar o atraso?", !r.length && p.simplesDesde ? "No Simples ainda não há competência vencida. O período anterior segue outro regime e não entra nesta conta." : `Se o CNPJ for do Simples e nada foi entregue: cerca de ${reais(soma((x) => x.a.total))} sem faturamento (cenário A) ou ${reais(soma((x) => x.b.total))} se as receitas forem do CNPJ (cenário B, 6%). É hipótese, não débito.`],
     ["O que acontece se eu não fizer?", "Multa por declaração, juros sobre guias, inscrição em dívida ativa e exclusão do Simples. Dívidas passam para o titular na baixa do CNPJ."],
-    ["O que regularizar para trás?", r.length ? `${r.length} competências com prazo vencido desde ${mesBR(r[0]!.mes)}. A situação de cada uma é desconhecida até você conferir no portal.` : "Nenhuma competência vencida no período conhecido."],
+    ["O que regularizar para trás?", r.length ? `${r.length} competências com prazo vencido desde ${mesBR(r[0]!.mes)}. A situação de cada uma é desconhecida até você conferir no portal.` : p.simplesDesde ? `Nada do Simples antes de ${dataBR(p.simplesDesde)}. Confira com o contador o regime que valia antes.` : "Nenhuma competência vencida no período conhecido."],
     ["O que faço sozinho?", `${sozinho.join(", ")}. Com apoio: ${comApoio.join(", ")}.`],
     ["O que dá para automatizar?", `${automatiza.join(", ")}. O painel já junta receitas, controla prazos e estima valores.`],
     ["O que exige contador?", "Balanço e demonstrações contábeis. Para o resto a lei não exige, mas a classificação das receitas do CPF vale a consulta."],

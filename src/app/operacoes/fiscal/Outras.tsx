@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { pct, reais } from "@/lib/format";
 import {
-  aplica, classes, competencias, entradas, mesLocal, mudancas, obrigacoes, obrigacaoDe, retroativo, riscos, simular, situacoesVistas, situacaoVista, titulares, totais, vencimento,
+  aplica, classes, competencias, entradas, mesLocal, mudancas, noSimples, obrigacoes, obrigacaoDe, retroativo, riscos, simular, situacoesVistas, situacaoVista, titulares, totais, vencimento,
   type Cenario, type Pergunta,
 } from "@/lib/fiscal";
 import { Campo, Comprovantes, Escolha, Texto, dataBR, enviar, mesBR, paraCentavos, produto, useRascunho, type Aba } from "./comum";
@@ -209,11 +209,11 @@ export function Relatorio({ d }: Aba) {
   const lista = entradas(d.pagamentos, d.lancamentos, d.regras, d.ajustes);
   const doAno = lista.filter((e) => mesLocal(e.data).startsWith(ano));
   const meses = competencias(d.perfil, d.hoje).filter((m) => m.startsWith(ano));
-  const retro = retroativo(lista, meses, d.hoje);
+  const retro = retroativo(lista, meses.filter((m) => noSimples(d.perfil, m)), d.hoje);
   const anos = [...new Set([d.hoje.slice(0, 4), ...lista.map((e) => mesLocal(e.data).slice(0, 4))])].sort().reverse();
   const registros = d.registros.filter((r) => r.competencia.startsWith(ano));
   const porMes = meses.map((m) => ({ m, t: totais(doAno.filter((e) => mesLocal(e.data) === m)) }));
-  const vista = (m: string) => situacoesVistas[situacaoVista(d.registros.find((r) => r.obrigacao === "pgdas" && r.competencia === m), vencimento("pgdas", m), d.hoje)];
+  const vista = (m: string) => !noSimples(d.perfil, m) ? "Fora do Simples" : situacoesVistas[situacaoVista(d.registros.find((r) => r.obrigacao === "pgdas" && r.competencia === m), vencimento("pgdas", m), d.hoje)];
 
   return (
     <>

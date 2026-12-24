@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lerCentral, mudarCentral } from "../server/fiscal";
-import { aliquotaEfetiva, encargosDaGuia, entradas, multaDeclaracao, perfilVazio, retroativo, riscos, simular, situacaoVista, totais, vencimento, type Pago, type Regra } from "../src/lib/fiscal";
+import { aliquotaEfetiva, encargosDaGuia, entradas, irrfMensal, mesesDoSimples, noSimples, planoProLabore, multaDeclaracao, perfilVazio, retroativo, riscos, simular, situacaoVista, totais, vencimento, type Pago, type Regra } from "../src/lib/fiscal";
 import { bancoDeTeste } from "./banco";
 
 const pago = (id: string, valor: number, data = "2027-02-10T12:00:00Z", metodo = "cartao"): Pago => ({ id, sistema: "catallogo", data, valor, estornado: 0, taxa: 100, metodo, cliente: "x", documento: null, nota: null });
@@ -42,6 +42,29 @@ describe("central fiscal", () => {
     expect(await mudarCentral(db, "eu", "anexo", { ...anexo, dados: "A".repeat(1_000_000) })).toContain("700 KB");
     expect(await mudarCentral(db, "eu", "anexo", anexo)).toBeNull();
     expect((await lerCentral(db, "2026-12-24")).anexos[0]).toMatchObject({ tipo: "application/pdf", tamanho: 5 });
+  });
+
+  it("só indica pró-labore quando o INSS dele sai mais barato que o Anexo V", () => {
+    const pouco = planoProLabore(100_000, 2027);
+    expect(pouco.virada).toBe(201_821);
+    expect(pouco.melhor.anexo).toBe("V");
+    expect(pouco.sem).toMatchObject({ das: 15_500, total: 15_500, proLabore: 0 });
+    expect(pouco.com).toMatchObject({ das: 6_000, proLabore: 174_300, inss: 19_173, irrf: 0 });
+    const bastante = planoProLabore(1_000_000, 2027);
+    expect(bastante.melhor).toMatchObject({ anexo: "III", proLabore: 280_000, das: 60_000, inss: 30_800, irrf: 0, isento: 260_000 });
+    // exemplo da Receita: 4.500 zera com a redução
+    expect(irrfMensal(450_000, 49_500)).toBe(0);
+    expect(irrfMensal(1_000_000, 93_231)).toBe(Math.round(((1_000_000 - 93_231) * 27.5) / 100) - 90_873);
+    expect(vencimento("darf", "2026-11")).toBe("2026-12-18"); // 20/12 é domingo
+    expect(vencimento("pgdas", "2026-11")).toBe("2026-12-21");
+  });
+
+  it("não cobra do Simples o que é anterior à opção", () => {
+    const p = { ...perfilVazio, simples: "sim" as const, simplesDesde: "2027-01-01" };
+    expect(mesesDoSimples(p, "2026-12-24")).toEqual([]);
+    expect(mesesDoSimples(p, "2027-02-01")).toEqual(["2027-01", "2027-02"]);
+    expect(noSimples(p, "2026")).toBe(false);
+    expect(noSimples(perfilVazio, "2026-03")).toBe(true);
   });
 
   it("não chama de vencido o que ninguém marcou como pendente", () => {

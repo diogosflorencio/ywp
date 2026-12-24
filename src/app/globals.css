@@ -795,3 +795,9 @@ table.t td.solto { white-space: normal; min-width: 220px; }
   .app .table-wrap table.t { white-space: normal; font-size: 11px; }
   .app .table-wrap table.t td, .app .table-wrap table.t th { padding: 4px; }
 }
+
+@media (max-width: 600px) {
+  .app table.comparativo { min-width: 0; width: 100%; }
+  .app table.comparativo th, .app table.comparativo td { white-space: normal; padding: 8px 4px; font-size: 12.5px; }
+  .app table.comparativo td.num { white-space: nowrap; }
+}

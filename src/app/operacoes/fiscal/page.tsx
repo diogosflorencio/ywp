@@ -6,18 +6,19 @@ import Fonte from "@/components/Fonte";
 import { api } from "@/lib/api";
 import type { CentralFiscal } from "@/lib/fiscal";
 import { buscarCentral, type Salvar } from "./comum";
+import Plano from "./Plano";
 import Situacao from "./Situacao";
 import { Calendario, Retroativo } from "./Prazos";
 import Receitas from "./Receitas";
 import { Contador, Obrigacoes, Relatorio, Riscos, Simulador } from "./Outras";
 
-const abas = { Situação: Situacao, Calendário: Calendario, Retroativo, Receitas, Simulador, Obrigações: Obrigacoes, Contador, Riscos, Relatório: Relatorio };
+const abas = { "Passo a passo": Plano, Situação: Situacao, Calendário: Calendario, Retroativo, Receitas, Simulador, Obrigações: Obrigacoes, Contador, Riscos, Relatório: Relatorio };
 type Nome = keyof typeof abas;
 
 export default function Fiscal() {
   const { dados } = usePainel();
   const [d, setD] = useState<CentralFiscal | null>(null);
-  const [aba, setAba] = useState<Nome>("Situação");
+  const [aba, setAba] = useState<Nome>("Passo a passo");
   const [aviso, setAviso] = useState("");
   const ultima = dados.sincronizacoes.map((s) => s.quando).sort().at(-1);
 
@@ -53,7 +54,7 @@ export default function Fiscal() {
       <Tela d={d} salvar={salvar} />
       <Fonte itens={[
         ["Receitas", "Pagamentos que o painel já busca dos sistemas, mais o que você lançar aqui. Nada é copiado nem alterado."],
-        ["Regras e datas", "Cada obrigação mostra a fonte e se o texto oficial já foi conferido. Feriados não entram no cálculo do vencimento."],
+        ["Regras e datas", "Cada obrigação mostra a fonte e se o texto oficial já foi conferido. Os vencimentos contam feriados nacionais, não os do município."],
         ["Multas e impostos", "Estimativas. Débito confirmado é o que você marcar com base em documento."],
         ["O que o painel não faz", "Não transmite declaração, não emite nota por aqui, não paga guia e não marca nada como cumprido sozinho."],
       ]} />

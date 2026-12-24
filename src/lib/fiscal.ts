@@ -170,6 +170,8 @@ export function vencimento(chave: string, competencia: string): string | null {
   if (!/^\d{4}-\d{2}$/.test(competencia)) return null;
   const [a, m] = mesSeguinte(competencia).split("-").map(Number) as [number, number];
   if (chave === "pgdas" || chave === "das") return andar(dia(a, m, 20), 1);
+  // o DARF do pró-labore antecipa, ao contrário do DAS (Lei 10.666, art. 4º)
+  if (chave === "darf") return andar(dia(a, m, 20), -1);
   if (chave === "esocial") return andar(dia(a, m, 15), 1);
   if (chave === "dctfweb" || chave === "carneleao") return andar(dia(a, m + 1, 0), -1);
   return null;
@@ -191,6 +193,12 @@ export function competencias(perfil: Perfil, hoje: string): string[] {
   for (let m = inicio; m <= hoje.slice(0, 7) && lista.length < 240; m = mesSeguinte(m)) lista.push(m);
   return lista;
 }
+
+/** Se a competência (AAAA-MM ou AAAA) já é do Simples. Sem a data da opção, não dá para excluir nada. */
+export const noSimples = (p: Perfil, competencia: string) => !p.simplesDesde || competencia >= p.simplesDesde.slice(0, competencia.length);
+
+/** Competências mensais que podem ter PGDAS-D. */
+export const mesesDoSimples = (p: Perfil, hoje: string) => competencias(p, hoje).filter((m) => noSimples(p, m));
 
 /* ---------- multas e impostos (estimativas, em centavos) ---------- */
 
@@ -393,6 +401,8 @@ export function riscos(d: { perfil: Perfil; registros: Registro[]; entradas: Ent
   }
   if (perfil.natureza === "inova" && perfil.simples !== "sim") potencial("Inova Simples não define o regime de impostos", "A lei permite vender de forma experimental até o limite do MEI (art. 65-A, § 10), mas o tipo do CNPJ não diz se há opção pelo Simples.", "Conferir em Consulta Optantes e perguntar ao contador como declarar.");
   if (perfil.natureza === "mei") potencial("MEI não é coberto por este calendário", "MEI paga o DAS fixo e entrega a DASN-SIMEI, que o painel não controla.", "Acompanhar no Portal do Empreendedor.");
+  if (perfil.simplesDesde && competencias(perfil, hoje).some((m) => !noSimples(perfil, m)))
+    potencial("Período anterior ao Simples sem conferência", `Antes de ${perfil.simplesDesde.split("-").reverse().join("/")} valem as obrigações do outro regime, que este painel não calcula.`, "Levar ao contador a data de abertura e o regime que valia antes.");
   const t = totais(lista);
   if (t.semClasse > 0) potencial("Receitas sem classificação fiscal", `${lista.filter((e) => !e.classe).length} entradas ainda não dizem se são da pessoa ou da empresa.`, "Classificar em Receitas, com o contador.");
   const semNota = lista.filter((e) => e.classe === "pj" && e.origem === "sistema" && e.receita > 0 && e.data >= "2026-11-01" && !["emitida", "cancelada"].includes(e.nota ?? ""));
@@ -403,6 +413,52 @@ export function riscos(d: { perfil: Perfil; registros: Registro[]; entradas: Ent
 }
 
 export const limiteMEI = (ano: number) => (ano >= 2028 ? 14_000_000 : 8_100_000);
+
+/* ---------- pró-labore: o plano de quem fatura com software ---------- */
+
+/** Valores por ano, em centavos. O teto do INSS de 2027 ainda não saiu: vale o de 2026 até lá. */
+export const parametros = {
+  2026: { minimo: 162_100, teto: 847_555, tetoConfirmado: true },
+  2027: { minimo: 174_300, teto: 847_555, tetoConfirmado: false },
+} as const;
+export type Ano = keyof typeof parametros;
+
+/** Imposto de renda na fonte sobre o pró-labore em 2026, com o desconto simplificado e a redução da Lei 15.270. */
+export function irrfMensal(bruto: number, inss: number) {
+  const base = bruto - Math.max(inss, 60_720);
+  const [aliquota, deduzir] = base <= 242_880 ? [0, 0] : base <= 282_665 ? [7.5, 18_216] : base <= 375_105 ? [15, 39_416] : base <= 466_468 ? [22.5, 67_549] : [27.5, 90_873];
+  const imposto = Math.max(0, Math.round((base * aliquota) / 100) - deduzir);
+  const reducao = bruto <= 500_000 ? imposto : bruto <= 735_000 ? Math.round(97_862 - 0.133145 * bruto) : 0;
+  return Math.max(0, imposto - reducao);
+}
+
+export type Caminho = { anexo: "III" | "V"; proLabore: number; das: number; inss: number; irrf: number; total: number; lucro: number; isento: number; paraVoce: number };
+
+/**
+ * Um mês que se repete há um ano: sem pró-labore (Anexo V) ou com o menor pró-labore que leva ao Anexo III,
+ * que é 28% da receita, nunca abaixo do salário mínimo.
+ */
+export function planoProLabore(receita: number, ano: Ano, despesas = 0) {
+  const { minimo, teto } = parametros[ano];
+  const caminho = (anexo: "III" | "V"): Caminho => {
+    const proLabore = anexo === "III" && receita > 0 ? Math.max(minimo, Math.ceil(receita * 0.28)) : 0;
+    const das = Math.round((receita * (aliquotaEfetiva(anexo, receita * 12)?.efetiva ?? 0)) / 100);
+    const inss = Math.round(Math.min(proLabore, teto) * 0.11);
+    const irrf = proLabore ? irrfMensal(proLabore, inss) : 0;
+    const lucro = receita - das - proLabore - despesas;
+    // sem contabilidade, o lucro isento vai até 32% da receita menos o DAS (LC 123, art. 14 § 1º)
+    const isento = Math.max(0, Math.min(lucro, Math.round(receita * 0.32) - das));
+    return { anexo, proLabore, das, inss, irrf, total: das + inss + irrf, lucro, isento, paraVoce: proLabore - inss - irrf + Math.max(0, lucro) };
+  };
+  const sem = caminho("V");
+  const com = caminho("III");
+  return {
+    sem, com,
+    melhor: com.total < sem.total ? com : sem,
+    // abaixo disto o INSS sobre o salário mínimo custa mais que a diferença entre 15,5% e 6%
+    virada: Math.round((minimo * 0.11) / 0.095),
+  };
+}
 
 /* ---------- o que muda nos próximos anos ---------- */
 

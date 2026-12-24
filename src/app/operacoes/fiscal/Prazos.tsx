@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { reais } from "@/lib/format";
 import {
-  aplica, bases, competencias, entradas, obrigacoes, obrigacaoDe, retroativo, situacaoVista, situacoes, situacoesVistas, vencimento,
+  aplica, bases, competencias, entradas, mesesDoSimples, noSimples, obrigacoes, obrigacaoDe, retroativo, situacaoVista, situacoes, situacoesVistas, vencimento,
   type Registro,
 } from "@/lib/fiscal";
 import { Comprovantes, Escolha, SeloBase, SeloSituacao, Texto, dataBR, emReais, enviar, mesBR, paraCentavos, useRascunho, type Aba } from "./comum";
@@ -23,6 +23,7 @@ export function Calendario({ d, salvar }: Aba) {
       const vence = vencimento(o.chave, competencia);
       return { o, competencia, registro, vence, vista: situacaoVista(registro, vence, d.hoje) };
     }))
+    .filter((l) => !["pgdas", "das", "defis"].includes(l.o.chave) || noSimples(d.perfil, l.competencia))
     .filter((l) => !filtro || l.o.chave === filtro)
     .sort((a, b) => (b.vence ?? "").localeCompare(a.vence ?? ""));
 
@@ -95,7 +96,7 @@ export function Retroativo({ d, salvar }: Aba) {
   const [selic, setSelic] = useState("1");
   const [aberto, setAberto] = useState("");
   const lista = entradas(d.pagamentos, d.lancamentos, d.regras, d.ajustes);
-  const linhas = retroativo(lista, competencias(d.perfil, d.hoje), d.hoje, Number(aliquota.replace(",", ".")) || 0, Number(selic.replace(",", ".")) || 0).reverse();
+  const linhas = retroativo(lista, mesesDoSimples(d.perfil, d.hoje), d.hoje, Number(aliquota.replace(",", ".")) || 0, Number(selic.replace(",", ".")) || 0).reverse();
   const atrasadas = linhas.filter((l) => l.atrasado);
   const total = (f: (l: (typeof linhas)[number]) => number) => atrasadas.reduce((a, l) => a + f(l), 0);
 
@@ -104,6 +105,7 @@ export function Retroativo({ d, salvar }: Aba) {
       <div className="notice">
         Nenhum cenário é o certo por padrão. A: o CNPJ não faturou. B: o que entrou é da empresa. Só valem para optante do Simples. Os prazos contam feriados nacionais, não os do município.
       </div>
+      {d.perfil.simplesDesde && <div className="notice">Só entram competências a partir de {dataBR(d.perfil.simplesDesde)}, quando vale a opção pelo Simples. O que veio antes é de outro regime.</div>}
       {!d.perfil.abertura && <div className="notice">Sem a data de abertura, a lista começa em janeiro deste ano. Informe em Situação.</div>}
       <div className="kpis">
         <div className="card kpi"><div className="label">Cenário A, se nada foi entregue</div><div className="value">{reais(total((l) => l.a.total))}</div><div className="delta">Só multa mínima do PGDAS-D</div></div>
