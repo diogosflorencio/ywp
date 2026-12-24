@@ -51,13 +51,12 @@ describe("funil", () => {
     expect(separarPelaContagem([linhas[0]!], [linhas[0]!]).comparaveis).toHaveLength(1);
   });
 
-  it("diz o que aconteceu com quem clicou, sem passar do total", () => {
+  it("divide o clique entre quem já tinha conta, conta nova e quem não entrou", () => {
     // conta de antes do primeiro clique fica de fora
-    const linhas = [linha("conta", 9, "2027-01-01"), linha("clique", 5), linha("entrou", 4), linha("conta", 1), linha("acesso", 2)];
-    expect(depoisDoClique(linhas, linhas)).toMatchObject({ cliques: 5, entrou: 4, naoEntrou: 1 });
-    expect(depoisDoClique(linhas, linhas)!.partes.map((p) => p.total)).toEqual([1, 2, 1]);
-    const demais = [linha("clique", 2), linha("entrou", 5), linha("conta", 9)];
-    expect(depoisDoClique(demais, demais)).toMatchObject({ entrou: 2, naoEntrou: 0, partes: [{ total: 2 }] });
+    const linhas = [linha("conta", 9, "2027-01-01"), linha("clique", 5), linha("entrou", 4), linha("conta", 1), linha("acesso_cliente", 2)];
+    expect(depoisDoClique(linhas, linhas)).toMatchObject({ cliques: 5, criaram: 1, jaTinham: 3, clientes: 2, naoEntrou: 1 });
+    const semEntrada = [linha("clique", 2), linha("conta", 1)];
+    expect(depoisDoClique(semEntrada, semEntrada)).toMatchObject({ jaTinham: 0, naoEntrou: 1 });
     expect(depoisDoClique([], [])).toBeNull();
   });
 

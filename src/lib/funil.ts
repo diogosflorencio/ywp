@@ -41,30 +41,25 @@ export function separarPelaContagem(linhas: LinhaFunil[], todasDoSistema: LinhaF
   };
 }
 
-const ENTRADAS = [
-  ["conta", "Criaram conta"],
-  ["acesso", "Já tinham conta"],
-  ["acesso_cliente", "Clientes que já tinham conta"],
-] as const;
-
 /**
- * O que aconteceu com quem clicou em entrar: clique = entrou + não entrou. As partes de "entrou" nunca
- * passam dele, e o que não tem detalhe fica à parte. Só conta a partir do primeiro dia com clique.
+ * No clique o funil se divide: já tinha conta e entrou (termina ali), criou conta nova (segue) ou não
+ * entrou. Conta nova sempre é contada em "conta", então o resto de quem entrou já tinha conta.
  */
 export function depoisDoClique(linhas: LinhaFunil[], todasDoSistema: LinhaFunil[]) {
   const inicio = todasDoSistema.filter((l) => l.etapa === "clique").map((l) => l.dia).sort()[0];
   if (!inicio) return null;
   const soma = (etapa: string) => linhas.filter((l) => l.dia >= inicio && l.etapa === etapa).reduce((a, l) => a + l.quantidade, 0);
   const cliques = soma("clique");
-  const entrou = Math.min(cliques, soma("entrou"));
-  let resto = entrou;
-  const partes: { nome: string; total: number }[] = ENTRADAS.map(([etapa, nome]) => {
-    const total = Math.min(resto, soma(etapa));
-    resto -= total;
-    return { nome, total };
-  });
-  partes.push({ nome: "Entraram, sem detalhe", total: resto });
-  return { inicio, cliques, entrou, naoEntrou: cliques - entrou, partes: partes.filter((p) => p.total > 0) };
+  const criaram = soma("conta");
+  const jaTinham = Math.max(0, Math.min(cliques, soma("entrou")) - criaram);
+  return {
+    inicio,
+    cliques,
+    criaram,
+    jaTinham,
+    clientes: Math.min(jaTinham, soma("acesso_cliente")),
+    naoEntrou: Math.max(0, cliques - jaTinham - criaram),
+  };
 }
 
 /** Muita gente clicando em entrar e quase ninguém entrando, hoje e ontem, é erro no login. */

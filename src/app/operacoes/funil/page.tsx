@@ -120,42 +120,20 @@ export default function PaginaFunil() {
           <div className="card funil">
             <h3>Do primeiro acesso ao fim, no {nome}</h3>
             {inicio && <p className="funil-desde">Contando desde {dataCurta(inicio)}.{desde <= inicio && periodo > 0 ? " Os períodos que começam antes disso mostram os mesmos dias." : ""}</p>}
-            <Forma etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))} />
+            <Forma etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))} ramos={clique && clique.cliques > 0 ? { ...clique, motivos: falhas } : undefined} />
             {primeira && ultimaEtapa && totais.length > 1 && (
               <p className="funil-resumo">De cada 100 em &quot;{primeira.nome}&quot;, {primeira.total ? ((ultimaEtapa.total / primeira.total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : 0} chegam em &quot;{ultimaEtapa.nome}&quot;.</p>
             )}
+            {temClientes && <p className="funil-resumo">Contas de clientes criadas no período, fora deste funil: {numero(clientes)}.</p>}
             {inicio && anteriores.length > 0 && (
               <p className="funil-resumo">Antes de {dataCurta(inicio)}, neste período e fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
             )}
           </div>
 
-          {clique && clique.cliques > 0 && (
-            <div className="card table-wrap clique" style={{ marginBottom: 14 }}>
-              <h3>O que aconteceu com quem clicou em entrar</h3>
-              <table className="t">
-                <tbody>
-                  <tr><td><strong>Clicaram</strong></td><td className="num"><strong>{numero(clique.cliques)}</strong></td><td className="num" /></tr>
-                  <tr><td><strong>Entraram</strong></td><td className="num"><strong>{numero(clique.entrou)}</strong></td><td className="num">{parte(clique.entrou, clique.cliques)}</td></tr>
-                  {clique.partes.map((p) => <tr key={p.nome}><td className="sub">{p.nome}</td><td className="num">{numero(p.total)}</td><td className="num">{parte(p.total, clique.cliques)}</td></tr>)}
-                  <tr><td><strong>Não entraram</strong></td><td className="num"><strong>{numero(clique.naoEntrou)}</strong></td><td className="num">{parte(clique.naoEntrou, clique.cliques)}</td></tr>
-                  {falhas.map(([m, v]) => <tr key={m}><td className="sub">Falha: {m}</td><td className="num">{numero(v)}</td><td className="num" /></tr>)}
-                </tbody>
-              </table>
-              <p className="funil-resumo">Cliques contados desde {dataCurta(clique.inicio)}. Quem não entrou pode ter desistido sem falha registrada.</p>
-            </div>
-          )}
-
-          {temClientes && (
-            <div className="card kpi" style={{ marginBottom: 14 }}>
-              <div className="label">Contas de clientes criadas no período</div>
-              <div className="value">{numero(clientes)}</div>
-              <div className="delta">Métrica à parte, fora do funil de quem assina.</div>
-            </div>
-          )}
-
           <div className="card" style={{ marginBottom: 14 }}>
-            <h3>De onde vêm e onde param</h3>
+            <h3>Caminho de cada origem</h3>
             <Sankey
+              jaTinham={clique?.jaTinham}
               etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))}
               origens={porOrigem.filter((o) => !origem || o.origem === origem).map((o) => ({ chave: o.origem, nome: nomeDaOrigem(o.origem).replace("Anúncio no Instagram ou Facebook", "Anúncio Meta"), total: o.valores[0] ?? 0 }))}
             />
@@ -186,7 +164,7 @@ export default function PaginaFunil() {
 
       <Fonte itens={[
         ["Contagens", "Cada sistema soma por dia, etapa e origem. Sem IP nem dado de pessoa. No Agenndo, quem recusa cookies não entra na contagem, então as visitas dele saem menores que o real."],
-        ["Percentuais", "Comparam totais do período, desde o primeiro dia com visitas contadas. Cliques incluem quem já tinha conta. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
+        ["Percentuais", "Comparam totais do período, desde o primeiro dia com visitas contadas. No clique o funil se divide: quem já tinha conta e entrou termina ali e não conta nas etapas seguintes. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
         ["Origem", "Vem do endereço de onde a pessoa chegou e dos parâmetros do link. Contas antigas aparecem como sem registro."],
         ["Aviso de login", "Aparece em todo o painel quando, entre ontem e hoje, há 10 ou mais cliques em entrar e menos de 30% viram entrada."],
       ]} />
