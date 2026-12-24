@@ -130,9 +130,56 @@ describe("sincronização", () => {
   });
 });
 
+describe("gateways", () => {
+  beforeEach(() => {
+    env.CHAVE_CATALLOGO = "x".repeat(40);
+  });
+
+  it("guarda o gateway, deduz só o que o código deixa claro e não duplica", async () => {
+    const lista = [
+      pagamento({ id: "ch_1", metodo: "cartao" }),
+      pagamento({ id: "abacate_7", gateway: "abacatepay", recorrente: true, transacao: "bill_7", taxaCentavos: null }),
+      pagamento({ id: "99", gateway: undefined }),
+    ];
+    await sincronizar(env, db, sistemaNoAr(lista));
+    await sincronizar(env, db, sistemaNoAr(lista));
+    expect((await lerPagamento(db, "catallogo:ch_1"))?.gateway).toBe("stripe");
+    expect((await lerPagamento(db, "catallogo:abacate_7"))).toMatchObject({ gateway: "abacatepay", taxa: null });
+    expect((await lerPagamento(db, "catallogo:99"))?.gateway).toBe("");
+    const painel = await (await atender(await req("painel"), env)).json();
+    const recortes = painel.historico.flatMap((m: { recortes: unknown[] }) => m.recortes);
+    expect(recortes).toHaveLength(3);
+    expect(recortes).toContainEqual(expect.objectContaining({ gateway: "abacatepay", bruto: 2990, tarifa: 0, semTarifa: 1, liquido: 2990 }));
+    expect(painel.recebimentos).toEqual([]);
+  });
+
+  it("a planilha da carteira antiga traz só a Stripe e não vira fórmula", async () => {
+    await sincronizar(env, db, sistemaNoAr([
+      pagamento({ id: "ch_1", cliente: { nome: "=SOMA(A1)", documento: null, email: null, endereco: null } }),
+      pagamento({ id: "abacate_2", gateway: "abacatepay" }),
+    ]));
+    const r = await atender(await req("carteira.csv"), env);
+    const csv = await r.text();
+    expect(r.headers.get("content-type")).toContain("text/csv");
+    expect(csv).toContain("catallogo:ch_1");
+    expect(csv).not.toContain("abacate_2");
+    expect(csv).toContain(`"'=SOMA(A1)"`);
+  });
+});
+
+describe("MRR das duas origens", () => {
+  it("soma o recorrente da AbacatePay e deixa o pré-pago de fora", () => {
+    const abacate = { recurring: { subscribers: 2, monthlyCents: 5000 }, prepaid: { subscribers: 4, monthlyCents: 9000 } };
+    const recebimentos = { days: 30, rows: [], legacy: { subscribers: 0, byPlan: {}, monthlyCents: 0, received30Cents: 0 }, cardToSettleCents: 0, abacate };
+    const d = calcular({ pagamentos: [], custos: [], resumos: [{ ...resumo(), recebimentos }], config: {}, agora: new Date("2026-12-24T12:00:00Z") });
+    expect(d.assinaturas).toMatchObject({ mrr: 35000, ativas: 12 });
+    expect(d.sistemas.find((s) => s.slug === "catallogo")).toMatchObject({ mrr: 35000, assinantes: 12 });
+  });
+});
+
 describe("contas do painel", () => {
   const p = (data: string, valor: number, extra: Partial<Pagamento> = {}): Pagamento => ({
-    id: data + valor, sistema: "catallogo", data, valor, estornado: 0, taxa: 0, metodo: "pix", plano: null,
+    id: data + valor, sistema: "catallogo", data, valor, estornado: 0, taxa: 0, metodo: "pix", gateway: "manual", plano: null,
     cliente: { nome: null, documento: null, email: null, endereco: null }, teste: false, ...extra,
   });
   const custo = (extra: Partial<Custo>): Custo => ({ id: 1, nome: "x", categoria: "Infra", valor: 12000, periodo: "mensal", inicio: "2026-01", fim: null, ...extra });

@@ -274,10 +274,10 @@ export type Classe = "" | "pf" | "pj" | "nao_receita";
 export const titulares: Record<Titular, string> = { "": "Não informado", cpf: "CPF", cnpj: "CNPJ" };
 export const classes: Record<Classe, string> = { "": "Sem classificação", pf: "Receita da pessoa física", pj: "Faturamento do CNPJ", nao_receita: "Não é receita" };
 
-export type Regra = { id: number; sistema: string; metodo: string; de: string; ate: string; titular: Titular; classe: Classe; validadoPor: string; observacao: string; ativa: boolean };
+export type Regra = { id: number; sistema: string; metodo: string; gateway?: string; de: string; ate: string; titular: Titular; classe: Classe; validadoPor: string; observacao: string; ativa: boolean };
 export type Ajuste = { pagamentoId: string; titular: Titular; classe: Classe; validadoPor: string; observacao: string };
 export type Lancamento = { id: number; data: string; valor: number; descricao: string; meio: "pix" | "transferencia" | "outro"; sistema: string; titular: Titular; tipo: "venda" | "transferencia_propria" | "outro"; pagamentoId: string; anulado: boolean };
-export type Pago = { id: string; sistema: string; data: string; valor: number; estornado: number; taxa: number | null; metodo: string; cliente: string; documento: string | null; nota: string | null };
+export type Pago = { id: string; sistema: string; data: string; valor: number; estornado: number; taxa: number | null; metodo: string; gateway?: string; cliente: string; documento: string | null; nota: string | null };
 
 /** `receita` é o valor cobrado menos estornos: a receita bruta da LC 123, art. 3º § 1º. Taxa de gateway não sai. */
 export type Entrada = Pago & { receita: number; titular: Titular; classe: Classe; validadoPor: string; origem: "sistema" | "lancamento" };
@@ -298,7 +298,7 @@ export function entradas(pagos: Pago[], lancamentos: Lancamento[], regras: Regra
     let classe: Classe = "";
     let validadoPor = "";
     for (const r of ativas) {
-      if ((r.sistema && r.sistema !== p.sistema) || (r.metodo && r.metodo !== p.metodo) || (r.de && dia < r.de) || (r.ate && dia > r.ate)) continue;
+      if ((r.sistema && r.sistema !== p.sistema) || (r.metodo && r.metodo !== p.metodo) || (r.gateway && r.gateway !== p.gateway) || (r.de && dia < r.de) || (r.ate && dia > r.ate)) continue;
       if (r.titular) titular = r.titular;
       if (r.classe) [classe, validadoPor] = [r.classe, r.validadoPor];
     }
@@ -315,7 +315,7 @@ export function entradas(pagos: Pago[], lancamentos: Lancamento[], regras: Regra
       .filter((l) => !l.anulado && !(l.pagamentoId && conhecidos.has(l.pagamentoId)))
       .map((l) =>
         classificar(
-          { id: `lanc:${l.id}`, sistema: l.sistema, data: `${l.data}T12:00:00Z`, valor: l.valor, estornado: 0, taxa: null, metodo: l.meio, cliente: l.descricao, documento: null, nota: null },
+          { id: `lanc:${l.id}`, sistema: l.sistema, data: `${l.data}T12:00:00Z`, valor: l.valor, estornado: 0, taxa: null, metodo: l.meio, gateway: "", cliente: l.descricao, documento: null, nota: null },
           "lancamento",
           l.titular,
           l.tipo === "transferencia_propria" ? "nao_receita" : undefined
@@ -489,6 +489,8 @@ export const perguntasIniciais: { chave: string; prioridade: 1 | 2 | 3; texto: s
   { chave: "lucro-isento", prioridade: 2, texto: "Quanto posso tirar de lucro sem imposto? Vale a pena manter contabilidade formal para isso?" },
   { chave: "prefeitura", prioridade: 2, texto: "Empresa 100% online precisa de alvará, inscrição municipal ou taxas na minha cidade?" },
   { chave: "emissao-nota", prioridade: 3, texto: "Para emitir nota, compensa o certificado e-CNPJ anual ou um serviço de emissão (como o de um gateway), olhando taxas e cancelamento?" },
+  { chave: "carteira-stripe", prioridade: 1, texto: "Como declarar o que ainda cai na conta Stripe do CPF até essas assinaturas acabarem? Vale trocar a conta para o CNPJ, sabendo que as assinaturas teriam de ser recriadas?" },
+  { chave: "pix-manual", prioridade: 2, texto: "Pix recebido fora dos gateways (lançamento manual) tem algum tratamento diferente para DAS, ISS e nota?" },
   { chave: "zeradas", prioridade: 2, texto: "Quais declarações podem ser entregues zeradas retroativamente?" },
   { chave: "nfse-inova", prioridade: 2, texto: "O tipo do CNPJ permite e obriga a emitir NFS-e? Qual o código do serviço?" },
   { chave: "transicao", prioridade: 2, texto: "Como fazer corretamente a transição do CPF para o CNPJ?" },

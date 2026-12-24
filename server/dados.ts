@@ -2,17 +2,28 @@ import type { Banco, Custo, Nota, Pagamento, Resumo } from "./tipos";
 
 type Linha = Omit<Pagamento, "cliente" | "teste"> & { cliente: string; teste: number };
 
+/** Histórico gravado antes do campo existir: só o que o próprio código do pagamento deixa claro. */
+function deduzirGateway({ id, metodo }: { id: string; metodo: string }) {
+  const origem = id.slice(id.indexOf(":") + 1);
+  if (origem.startsWith("abacate_")) return "abacatepay";
+  if (origem.startsWith("manual_") || metodo === "manual") return "manual";
+  return /^(ch|py|pi|in)_/.test(origem) ? "stripe" : "";
+}
+
+const COM_GATEWAY = "SELECT p.*, g.gateway FROM pagamentos p LEFT JOIN pagamentos_gateway g ON g.id = p.id";
+
 const paraPagamento = (l: Linha): Pagamento => ({
   ...l,
+  gateway: l.gateway || deduzirGateway(l),
   cliente: { nome: null, documento: null, email: null, endereco: null, ...JSON.parse(l.cliente || "{}") },
   teste: Boolean(l.teste),
 });
 
 export const lerPagamentos = async (db: Banco) =>
-  (await db.prepare("SELECT * FROM pagamentos ORDER BY data DESC").all<Linha>()).results.map(paraPagamento);
+  (await db.prepare(`${COM_GATEWAY} ORDER BY p.data DESC`).all<Linha>()).results.map(paraPagamento);
 
 export async function lerPagamento(db: Banco, id: string) {
-  const l = await db.prepare("SELECT * FROM pagamentos WHERE id = ?").bind(id).first<Linha>();
+  const l = await db.prepare(`${COM_GATEWAY} WHERE p.id = ?`).bind(id).first<Linha>();
   return l ? paraPagamento(l) : null;
 }
 

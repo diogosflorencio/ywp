@@ -2,7 +2,7 @@
 
 // Transição do CPF para o CNPJ: quem recebeu e como cada entrada deve ser tratada.
 import { useState } from "react";
-import { metodos, reais } from "@/lib/format";
+import { gateways, metodos, reais } from "@/lib/format";
 import { sistemas } from "@/lib/empresa";
 import { classes, entradas, mesLocal, titulares, totais, type Entrada } from "@/lib/fiscal";
 import { Escolha, Texto, dataBR, enviar, mesBR, paraCentavos, produto, useRascunho, type Aba } from "./comum";
@@ -28,6 +28,7 @@ export default function Receitas({ d, salvar }: Aba) {
     mes: (e) => mesLocal(e.data),
     sistema: (e) => produto(e.sistema),
     metodo: (e) => nomesMetodo[e.metodo] ?? e.metodo,
+    gateway: (e) => gateways[e.gateway ?? ""] ?? e.gateway!,
     titular: (e) => titulares[e.titular],
   };
   const produtos = { "": "Todos", ...Object.fromEntries(sistemas.map((s) => [s.slug, s.nome])) };
@@ -38,7 +39,7 @@ export default function Receitas({ d, salvar }: Aba) {
       <div className="card bloco table-wrap">
         <h3>Receitas consolidadas</h3>
         <div className="campos">
-          <Escolha nome="Agrupar por" valor={por} opcoes={{ mes: "Mês", sistema: "Produto", metodo: "Forma de pagamento", titular: "Quem recebeu" }} mudar={setPor} />
+          <Escolha nome="Agrupar por" valor={por} opcoes={{ mes: "Mês", sistema: "Produto", metodo: "Forma de pagamento", gateway: "Gateway", titular: "Quem recebeu" }} mudar={setPor} />
           <Escolha nome="Ano" valor={ano} opcoes={{ "": "Todos", ...Object.fromEntries([...new Set(todas.map((e) => mesLocal(e.data).slice(0, 4)))].sort().map((a) => [a, a])) }} mudar={setAno} />
           <Escolha nome="Produto" valor={sistema} opcoes={produtos} mudar={setSistema} />
         </div>
@@ -106,17 +107,18 @@ function Ajustar({ d, salvar, e }: Aba & { e: Entrada }) {
 type ComProdutos = Aba & { produtos: Record<string, string> };
 
 function Regras({ d, salvar, produtos }: ComProdutos) {
-  const vazio = { sistema: "", metodo: "", de: "", ate: "", titular: "", classe: "", validadoPor: "", observacao: "" };
+  const vazio = { sistema: "", metodo: "", gateway: "", de: "", ate: "", titular: "", classe: "", validadoPor: "", observacao: "" };
   const { v, set, trocar } = useRascunho(vazio);
+  const porGateway = { "": "Todos", stripe: "Stripe", abacatepay: "AbacatePay", manual: "Manual" };
   const formas = { "": "Todas", cartao: "Cartão", pix: "Pix", manual: "Lançamento manual", transferencia: "Transferência" };
   return (
     <div className="card bloco">
-      <h3>Regras por período e forma de pagamento</h3>
+      <h3>Regras por período, gateway e forma de pagamento</h3>
       <ul className="itens">
         {d.regras.filter((r) => r.ativa).map((r) => (
           <li key={r.id} className="regra">
             <span>
-              {produtos[r.sistema] ?? r.sistema}, {formas[r.metodo as keyof typeof formas] ?? r.metodo}, {r.de ? `de ${dataBR(r.de)}` : "desde sempre"} {r.ate ? `até ${dataBR(r.ate)}` : "em diante"}:{" "}
+              {produtos[r.sistema] ?? r.sistema}, {r.gateway ? `${gateways[r.gateway] ?? r.gateway}, ` : ""}{formas[r.metodo as keyof typeof formas] ?? r.metodo}, {r.de ? `de ${dataBR(r.de)}` : "desde sempre"} {r.ate ? `até ${dataBR(r.ate)}` : "em diante"}:{" "}
               {r.titular && `recebido no ${titulares[r.titular]}`} {r.classe && `· ${classes[r.classe]} (validado por ${r.validadoPor})`}
             </span>
             <button type="button" className="btn btn-pequeno" onClick={() => void salvar("desativar-regra", { id: r.id })}>Desativar</button>
@@ -126,6 +128,7 @@ function Regras({ d, salvar, produtos }: ComProdutos) {
       <form onSubmit={enviar(async () => (await salvar("regra", v)) && trocar(vazio))}>
         <div className="campos">
           <Escolha nome="Produto" valor={v.sistema} opcoes={produtos} mudar={set("sistema")} />
+          <Escolha nome="Gateway" valor={v.gateway} opcoes={porGateway} mudar={set("gateway")} />
           <Escolha nome="Forma" valor={v.metodo} opcoes={formas} mudar={set("metodo")} />
           <Texto nome="De" tipo="date" valor={v.de} mudar={set("de")} />
           <Texto nome="Até" tipo="date" valor={v.ate} mudar={set("ate")} />

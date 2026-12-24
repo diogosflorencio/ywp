@@ -60,6 +60,8 @@ export type Pagamento = {
   estornado: number;
   taxa: number | null;
   metodo: string;
+  /** stripe, abacatepay, manual ou vazio quando o sistema não informou e não dá para saber. */
+  gateway: string;
   plano: string | null;
   cliente: Cliente;
   teste: boolean;
@@ -90,7 +92,20 @@ export type Custo = {
   confirmados?: Record<string, number>;
 };
 
+type Grupo = { subscribers: number; monthlyCents: number };
+
+export type Recebimentos = {
+  days: number;
+  rows: { gateway: string; kind: string; payments: number; grossCents: number; refundedCents: number; feeConfirmedCents: number; feeEstimatedCents: number; unknownFeePayments: number; netCents: number }[];
+  /** Assinaturas que continuam na conta antiga da Stripe. */
+  legacy: { subscribers: number; byPlan: Record<string, number>; monthlyCents: number; received30Cents: number };
+  cardToSettleCents: number;
+  /** Assinaturas fora da Stripe. recurring já vem por mês; prepaid não renova sozinho e não é MRR. */
+  abacate?: { recurring: Grupo; prepaid: Grupo };
+};
+
 export type Resumo = {
+  recebimentos?: Recebimentos | null;
   sistema: string;
   geradoEm: string;
   usuarios: { total: number; novos30d: number; porPlano: Record<string, number> };

@@ -55,6 +55,24 @@ export type Entradas = {
   agora: Date;
 };
 
+export type Recorte = { sistema: string; gateway: string; metodo: string; bruto: number; devolvido: number; tarifa: number; semTarifa: number; liquido: number };
+
+/** Por produto, gateway e forma. Tarifa desconhecida é contada à parte, nunca como zero informado. */
+export function recortes(lista: Pagamento[]): Recorte[] {
+  const grupos = new Map<string, Recorte>();
+  for (const p of lista) {
+    const chave = `${p.sistema}|${p.gateway}|${p.metodo}`;
+    const r = grupos.get(chave) ?? { sistema: p.sistema, gateway: p.gateway, metodo: p.metodo, bruto: 0, devolvido: 0, tarifa: 0, semTarifa: 0, liquido: 0 };
+    r.bruto += p.valor;
+    r.devolvido += p.estornado;
+    r.tarifa += p.taxa ?? 0;
+    if (p.taxa === null) r.semTarifa += 1;
+    r.liquido += p.valor - p.estornado - (p.taxa ?? 0);
+    grupos.set(chave, r);
+  }
+  return [...grupos.values()];
+}
+
 export function calcular({ pagamentos, custos, resumos, config, agora }: Entradas) {
   const validos = pagamentos.filter((p) => !p.teste);
   const liquido = (p: Pagamento) => p.valor - p.estornado;
@@ -78,6 +96,7 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
       pagamentos: doMes.filter((p) => liquido(p) > 0).length,
       porSistema: somarPor(doMes, (p) => p.sistema, liquido),
       porMetodo: somarPor(doMes, (p) => p.metodo, liquido),
+      recortes: recortes(doMes),
     };
   };
   const porMes = meses.map(resumirMes);
@@ -88,8 +107,10 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
 
   const assinaturas = resumos.map((r) => r.assinaturas);
   const total = (f: (a: Resumo["assinaturas"]) => number) => soma(assinaturas.map(f));
-  const mrr = total((a) => a.mrrCentavos);
-  const ativas = total((a) => a.ativas);
+  // a AbacatePay vem à parte da Stripe, então somar não conta a mesma assinatura duas vezes
+  const abacate = (r?: Resumo) => r?.recebimentos?.abacate?.recurring ?? { subscribers: 0, monthlyCents: 0 };
+  const mrr = total((a) => a.mrrCentavos) + soma(resumos.map((r) => abacate(r).monthlyCents));
+  const ativas = total((a) => a.ativas) + soma(resumos.map((r) => abacate(r).subscribers));
   const canceladas30d = total((a) => a.canceladas30d);
   const ticket = ativas ? Math.round(mrr / ativas) : 0;
   // cancelaram nos últimos 30 dias, sobre quem estava na base
@@ -146,6 +167,7 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
     },
     fluxo,
     previsao,
+    recebimentos: resumos.flatMap((r) => (r.recebimentos ? [{ sistema: r.sistema, ...r.recebimentos }] : [])),
     metodos: somarPor(em12, (p) => p.metodo, liquido),
     impostos: {
       aliquota,
@@ -168,8 +190,8 @@ export function calcular({ pagamentos, custos, resumos, config, agora }: Entrada
         conectado: Boolean(r),
         receitaMes: atual.porSistema[s.slug] ?? 0,
         receita12m: soma(porMes.map((m) => m.porSistema[s.slug] ?? 0)),
-        mrr: r?.assinaturas.mrrCentavos ?? 0,
-        assinantes: r?.assinaturas.ativas ?? 0,
+        mrr: (r?.assinaturas.mrrCentavos ?? 0) + abacate(r).monthlyCents,
+        assinantes: (r?.assinaturas.ativas ?? 0) + abacate(r).subscribers,
         usuarios: r?.usuarios.total ?? 0,
         novosUsuarios30d: r?.usuarios.novos30d ?? 0,
         canceladas30d: r?.assinaturas.canceladas30d ?? 0,

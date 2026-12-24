@@ -26,6 +26,9 @@ type Recebido = {
   estornadoCentavos?: number;
   taxaCentavos?: number | null;
   metodo: string;
+  gateway?: string;
+  recorrente?: boolean;
+  transacao?: string | null;
   plano?: string | null;
   cliente?: unknown;
   teste?: boolean;
@@ -73,6 +76,20 @@ async function sincronizarFonte(db: Banco, fonte: Fonte, buscar: typeof fetch, a
     )
     .bind(fonte.slug, JSON.stringify(linhas))
     .run();
+  // só quem informa o gateway; os outros sistemas continuam como antes
+  const gateways = pagamentos
+    .filter((p) => p.gateway)
+    .map((p) => ({ id: `${fonte.slug}:${p.id}`, gateway: p.gateway, recorrente: p.recorrente === undefined ? null : p.recorrente ? 1 : 0, transacao: p.transacao ?? null }));
+  if (gateways.length) {
+    await db
+      .prepare(
+        `INSERT INTO pagamentos_gateway (id, gateway, recorrente, transacao)
+         SELECT ${["id", "gateway", "recorrente", "transacao"].map(campo).join(", ")} FROM json_each(?) WHERE true
+         ON CONFLICT (id) DO UPDATE SET gateway = excluded.gateway, recorrente = excluded.recorrente, transacao = excluded.transacao`
+      )
+      .bind(JSON.stringify(gateways))
+      .run();
+  }
   return pagamentos.length;
 }
 

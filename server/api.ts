@@ -130,6 +130,21 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
     });
   }
 
+  // a carteira antiga da Stripe, para o contador
+  if (caminho === "carteira.csv" && metodo === "GET") {
+    const celula = (v: unknown) => {
+      const t = String(v ?? "");
+      // planilha não pode ler como fórmula o que veio de fora
+      return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
+    };
+    const dinheiro = (c: number | null) => (c === null ? "desconhecida" : (c / 100).toFixed(2).replace(".", ","));
+    const linhas = (await lerPagamentos(db))
+      .filter((p) => !p.teste && p.gateway === "stripe")
+      .map((p) => [p.data.slice(0, 10), p.sistema, p.id, dinheiro(p.valor), dinheiro(p.estornado), dinheiro(p.taxa), p.cliente.nome ?? p.cliente.email ?? "", p.cliente.documento ?? ""]);
+    const csv = [["data (UTC)", "sistema", "código", "cobrado", "devolvido", "tarifa", "cliente", "documento"], ...linhas].map((l) => l.map(celula).join(";")).join("\r\n");
+    return new Response(`\ufeff${csv}`, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="carteira-stripe.csv"', "cache-control": "no-store" } });
+  }
+
   if (caminho === "fiscal" && metodo === "GET") return json(await lerCentral(db, hoje()));
   if (rota[0] === "fiscal" && rota[1] === "anexo" && rota[2] && metodo === "GET") {
     const a = await lerAnexo(db, Number(rota[2]) || 0);

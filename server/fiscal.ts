@@ -67,7 +67,7 @@ export async function lerCentral(db: Banco, hoje: string): Promise<CentralFiscal
     pagamentos: pagamentos
       .filter((p) => !p.teste)
       .map((p): Pago => ({
-        id: p.id, sistema: p.sistema, data: p.data, valor: p.valor, estornado: p.estornado, taxa: p.taxa, metodo: p.metodo,
+        id: p.id, sistema: p.sistema, data: p.data, valor: p.valor, estornado: p.estornado, taxa: p.taxa, metodo: p.metodo, gateway: p.gateway,
         cliente: p.cliente.nome || p.cliente.email || "Sem nome", documento: mascarar(p.cliente.documento), nota: nota.get(p.id) ?? null,
       })),
     custosOperacionais: custosPainel.reduce((a, c) => a + custoNoMes(c, hoje.slice(0, 7)), 0),
@@ -190,7 +190,7 @@ export async function mudarCentral(db: Banco, quem: string, acao: string, c: Cor
       return null;
     }
     if (!titular && !classe) return "Escolha quem recebeu ou a classificação.";
-    const regra = { sistema: texto(c.sistema, 30), metodo: texto(c.metodo, 30), de: data(c.de), ate: data(c.ate), titular, classe, validadoPor, observacao };
+    const regra = { sistema: texto(c.sistema, 30), metodo: texto(c.metodo, 30), gateway: texto(c.gateway, 30), de: data(c.de), ate: data(c.ate), titular, classe, validadoPor, observacao };
     await db.prepare("INSERT INTO fiscal_regras (dados) VALUES (?)").bind(JSON.stringify(regra)).run();
     await historiar(db, quem, "regra criada", "receitas", regra);
     return null;

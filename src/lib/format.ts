@@ -14,4 +14,5 @@ export const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { 
 export const diaHora = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
+export const gateways: Record<string, string> = { stripe: "Stripe", abacatepay: "AbacatePay", manual: "Manual", "": "Não informado" };
 export const metodos: Record<string, string> = { cartao: "Cartão", pix: "Pix", manual: "Lançamento manual", outro: "Outro" };
