@@ -12,6 +12,7 @@ const groups = [
       { href: "/operacoes/notas/", nome: "Notas fiscais" },
       { href: "/operacoes/custos/", nome: "Custos" },
       { href: "/operacoes/impostos/", nome: "Impostos" },
+      { href: "/operacoes/fiscal/", nome: "Central fiscal" },
     ],
   },
   { titulo: "Empresa", itens: [{ href: "/operacoes/empresa/", nome: "A empresa" }] },

@@ -4,6 +4,7 @@ import { limparSite, padrao } from "../src/lib/site";
 import { limparFicha } from "../src/lib/ficha";
 import { lerQuadro, mudarQuadro } from "./planos";
 import { lerFunil } from "./funil";
+import { lerAnexo, lerCentral, mudarCentral } from "./fiscal";
 import { alertas, diaAntes } from "../src/lib/funil";
 import { notasDoCliente, xmlDoCliente, sistemaDaChave } from "./clientes";
 import { conferirGoogle, criarSessao, encerrarSessao, lerSessao, loginConfigurado } from "./sessao";
@@ -127,6 +128,20 @@ export async function atender(request: Request, env: Env, buscar: typeof fetch =
       custosAConfirmar: aConfirmar(custos, hoje().slice(0, 7)).length,
       alertasFunil: alertas((await lerFunil(db, diaAntes(hoje(), 1))).linhas, hoje()),
     });
+  }
+
+  if (caminho === "fiscal" && metodo === "GET") return json(await lerCentral(db, hoje()));
+  if (rota[0] === "fiscal" && rota[1] === "anexo" && rota[2] && metodo === "GET") {
+    const a = await lerAnexo(db, Number(rota[2]) || 0);
+    if (!a) return erro("Comprovante não encontrado.", 404);
+    const bytes = Uint8Array.from(atob(a.dados), (ch) => ch.charCodeAt(0));
+    // sempre baixa, nunca abre dentro do painel
+    return new Response(bytes, { headers: { "content-type": a.tipo, "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(a.nome)}`, "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox", "cache-control": "no-store" } });
+  }
+  if (rota[0] === "fiscal" && rota[1] && metodo === "POST") {
+    if (Number(request.headers.get("content-length") ?? 0) > 1_200_000) return erro("Arquivo grande demais.", 413);
+    const problema = await mudarCentral(db, email ?? "rotina", rota[1], (await corpoDe(request)) as Record<string, unknown>);
+    return problema ? erro(problema) : json(await lerCentral(db, hoje()));
   }
 
   if (caminho === "planos" && metodo === "GET") return json(await lerQuadro(db));

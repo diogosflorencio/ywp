@@ -746,3 +746,52 @@ button.nova-coluna:hover { color: var(--text); border-color: var(--accent); }
   .app .kpis { grid-template-columns: minmax(0, 1fr); }
   .app .funil-topo + .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* central fiscal */
+.bloco { margin-bottom: 14px; }
+.card h4 { font-size: 14px; margin: 14px 0 8px; }
+details.bloco > summary { cursor: pointer; font-weight: 600; }
+details.bloco[open] > summary { margin-bottom: 14px; }
+.field > span { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+textarea.input { resize: vertical; }
+.input.curto { width: 120px; text-align: right; }
+table.t td.solto { white-space: normal; min-width: 220px; }
+.respostas { margin: 0; display: grid; gap: 14px; }
+.respostas > div { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 16px; }
+.respostas dt { font-weight: 600; font-size: 14px; }
+.respostas dd { margin: 0; color: var(--text-muted); font-size: 14px; }
+.itens { list-style: none; margin: 0 0 12px; padding: 0; }
+.itens > li { border-bottom: 1px solid var(--border); }
+.item-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; width: 100%; padding: 12px 2px; background: none; border: 0; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.item-linha > strong { min-width: 150px; }
+.item-linha > span:not(.selo) { color: var(--text-muted); }
+.item-linha .selo { margin-left: auto; }
+.item-corpo { padding: 4px 2px 16px; font-size: 14px; }
+.item-corpo > p { margin-bottom: 10px; color: var(--text-muted); }
+.item-corpo a, .respostas a, .comprovante a, .nota-rodape a { color: var(--accent); }
+.regra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 2px; font-size: 14px; }
+.selo { display: inline-block; border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; font-size: 12.5px; color: var(--text); white-space: nowrap; }
+.selo-fato, .selo-cumprida, .selo-regularizada { border-color: #4fbf93; color: #8fe0bd; }
+.selo-inferencia { border-color: var(--border); color: var(--text-muted); }
+.selo-decisao, .selo-pj, .selo-pf { border-color: var(--accent); color: var(--accent); }
+.selo-pendente, .selo-proximo, .selo-aguardando { border-color: var(--warn); color: var(--warn); }
+.selo-vencido { border-color: var(--danger); color: var(--danger); }
+.comprovantes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.comprovante { display: inline-flex; align-items: center; gap: 8px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.comprovantes label:focus-within { outline: 2px solid var(--accent); }
+.aviso-fiscal { position: sticky; top: 8px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg-elev); color: var(--text); font-size: 14px; }
+@media (max-width: 700px) {
+  .respostas > div { grid-template-columns: 1fr; }
+  .item-linha .selo { margin-left: 0; white-space: normal; }
+}
+@media print {
+  .side, .sem-impressao, .fonte, .main > :first-child:not(.card) { display: none !important; }
+  .app { display: block; }
+  .app, .app .card { --bg: #fff; --bg-elev: #fff; --text: #000; --text-muted: #333; --border: #bbb; background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  body { background: #fff !important; color: #000; }
+  .main { padding: 0; }
+  .table-wrap { overflow: visible; }
+  .app .table-wrap table.t { white-space: normal; font-size: 11px; }
+  .app .table-wrap table.t td, .app .table-wrap table.t th { padding: 4px; }
+}

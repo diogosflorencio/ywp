@@ -15,6 +15,7 @@ const PROTEGIDAS: [string, string][] = [
   ["GET", "notas/catallogo:1/xml"], ["POST", "sincronizar"], ["POST", "site"], ["POST", "config"],
   ["POST", "custos"], ["POST", "custos/1/confirmar"], ["DELETE", "custos/1"], ["POST", "planos/cartao"],
   ["POST", "planos/apagar-cartao"], ["POST", "notas/catallogo:1/emitir"], ["POST", "notas/catallogo:1/cancelar"],
+  ["GET", "fiscal"], ["GET", "fiscal/anexo/1"], ["POST", "fiscal/perfil"], ["POST", "fiscal/anexo"],
 ];
 
 describe("sessão do operador", () => {
