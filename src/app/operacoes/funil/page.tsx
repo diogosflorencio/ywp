@@ -43,8 +43,10 @@ export default function PaginaFunil() {
   const sistema = escolhido || comDados[0]?.slug || "";
   const nome = sistemas.find((s) => s.slug === sistema)?.nome;
   const doSistema = funil.linhas.filter((l) => l.sistema === sistema);
-  const desde = periodo ? diaAntes(funil.hoje, periodo - 1) : (doSistema[0]?.dia ?? funil.hoje);
-  const noPeriodo = doSistema.filter((l) => l.dia >= desde);
+  // -1 é ontem: o único período que não termina hoje
+  const ate = periodo < 0 ? diaAntes(funil.hoje, 1) : funil.hoje;
+  const desde = periodo < 0 ? ate : periodo ? diaAntes(funil.hoje, periodo - 1) : (doSistema[0]?.dia ?? funil.hoje);
+  const noPeriodo = doSistema.filter((l) => l.dia >= desde && l.dia <= ate);
   const filtradas = origem ? noPeriodo.filter((l) => l.origem === origem) : noPeriodo;
   const { inicio, comparaveis, antes } = separarPelaContagem(filtradas, doSistema);
   const desdeContagem = separarPelaContagem(noPeriodo, doSistema).comparaveis;
@@ -69,10 +71,10 @@ export default function PaginaFunil() {
 
   // a evolução começa junto com a contagem; períodos longos são agrupados
   const primeiro = inicio && inicio > desde ? inicio : desde;
-  const dias = Math.max(1, Math.round((Date.parse(funil.hoje) - Date.parse(primeiro)) / 86400_000) + 1);
+  const dias = Math.max(1, Math.round((Date.parse(ate) - Date.parse(primeiro)) / 86400_000) + 1);
   const tamanho = Math.max(1, Math.ceil(dias / 30));
   const grupos = Array.from({ length: Math.ceil(dias / tamanho) }, (_, i) => {
-    const fim = diaAntes(funil.hoje, i * tamanho);
+    const fim = diaAntes(ate, i * tamanho);
     return { inicio: diaAntes(fim, tamanho - 1), fim };
   }).reverse();
 
@@ -103,6 +105,8 @@ export default function PaginaFunil() {
           <div className="filtros">
             <label className="filtro">Período
               <select className="input" value={periodo} onChange={(e) => setPeriodo(Number(e.target.value))}>
+                <option value={1}>Hoje</option>
+                <option value={-1}>Ontem</option>
                 <option value={7}>Últimos 7 dias</option>
                 <option value={30}>Últimos 30 dias</option>
                 <option value={90}>Últimos 90 dias</option>
@@ -136,7 +140,7 @@ export default function PaginaFunil() {
                 </button>
               ))}
             </div>
-            {inicio && <p className="funil-nota">Contando desde {dataCurta(inicio)}.{desde <= inicio && periodo > 0 ? " Por enquanto os períodos mostram os mesmos dias." : ""}</p>}
+            {inicio && <p className="funil-nota">Contando desde {dataCurta(inicio)}.{desde <= inicio && (periodo === 0 || periodo > 1) ? " 7, 30, 90 dias e Tudo ainda mostram os mesmos números." : ""}</p>}
           </div>
 
           <div className="kpis">
