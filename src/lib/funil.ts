@@ -43,22 +43,24 @@ export function separarPelaContagem(linhas: LinhaFunil[], todasDoSistema: LinhaF
 
 /**
  * No clique o funil se divide: já tinha conta e entrou (termina ali), criou conta nova (segue) ou não
- * entrou. Conta nova sempre é contada em "conta", então o resto de quem entrou já tinha conta.
+ * entrou. "Já tinha conta" é o que o sistema marcou como acesso ou, onde a marcação não existia, quem
+ * entrou sem ter nascido conta. "Conta" vem do banco e pode passar de quem clicou: o ramo é limitado.
  */
 export function depoisDoClique(linhas: LinhaFunil[], todasDoSistema: LinhaFunil[]) {
   const inicio = todasDoSistema.filter((l) => l.etapa === "clique").map((l) => l.dia).sort()[0];
   if (!inicio) return null;
   const soma = (etapa: string) => linhas.filter((l) => l.dia >= inicio && l.etapa === etapa).reduce((a, l) => a + l.quantidade, 0);
   const cliques = soma("clique");
-  const criaram = soma("conta");
-  const jaTinham = Math.max(0, Math.min(cliques, soma("entrou")) - criaram);
+  const entrou = Math.min(cliques, soma("entrou"));
+  const marcados = soma("acesso") + soma("acesso_cliente");
+  const jaTinham = Math.min(entrou, Math.max(marcados, entrou - soma("conta")));
   return {
     inicio,
     cliques,
-    criaram,
+    criaram: Math.min(soma("conta"), entrou - jaTinham),
     jaTinham,
     clientes: Math.min(jaTinham, soma("acesso_cliente")),
-    naoEntrou: Math.max(0, cliques - jaTinham - criaram),
+    naoEntrou: cliques - entrou,
   };
 }
 

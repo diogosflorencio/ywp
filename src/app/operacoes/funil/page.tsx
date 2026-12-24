@@ -1,21 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LineChart } from "@/components/Charts";
-import { Funil as Forma, Sankey } from "@/components/Funil";
+import { Evolucao, Funil as Forma, numero, parte, Sankey } from "@/components/Funil";
 import { usePainel } from "@/components/Painel";
 import Fonte from "@/components/Fonte";
 import { api } from "@/lib/api";
 import { sistemas } from "@/lib/empresa";
 import { corDe } from "@/lib/cores";
-import { pct } from "@/lib/format";
 import { diaAntes, FORA_DO_FUNIL, nomeDaOrigem, depoisDoClique, separarPelaContagem, type Funil, type LinhaFunil } from "@/lib/funil";
 
-const CORES = ["#b49cff", "#5fc9ff", "#6fe3b2", "#ffb454", "#ff7a8a", "#f59ad0", "#e6e08a", "#a8b0c0"];
+// cor fixa por origem (conferida para fundo escuro e daltonismo)
+const CORES_ORIGEM: Record<string, string> = {
+  google: "#3987e5",
+  anuncio_google: "#d95926",
+  instagram: "#199e70",
+  anuncio_meta: "#c98500",
+  direto: "#d55181",
+  outros: "#008300",
+};
+const corDaOrigem = (o: string) => CORES_ORIGEM[o] ?? "#8a8a99";
+const nomeCurto = (o: string) => nomeDaOrigem(o).replace("Anúncio no Instagram ou Facebook", "Anúncio Meta");
 const soma = (linhas: LinhaFunil[]) => linhas.reduce((a, l) => a + l.quantidade, 0);
-const numero = (v: number) => v.toLocaleString("pt-BR");
 const diaMes = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
-const parte = (v: number, de: number) => (de ? pct(v / de, v / de < 0.1 ? 1 : 0) : "-");
 
 export default function PaginaFunil() {
   const { dados } = usePainel();
@@ -46,8 +52,6 @@ export default function PaginaFunil() {
   const totais = etapas.map((e) => ({ ...e, total: soma(comparaveis.filter((l) => l.etapa === e.chave)) }));
   // o que é de antes da contagem de visitas aparece à parte
   const anteriores = etapas.map((e) => ({ nome: e.nome, total: soma(antes.filter((l) => l.etapa === e.chave)) })).filter((e) => e.total > 0);
-  const primeira = totais[0];
-  const ultimaEtapa = totais.at(-1);
 
   const clique = depoisDoClique(filtradas, doSistema);
   const temClientes = doSistema.some((l) => l.etapa === "conta_cliente");
@@ -63,18 +67,33 @@ export default function PaginaFunil() {
     .map((o) => ({ origem: o, valores: etapas.map((e) => soma(desdeContagem.filter((l) => l.origem === o && l.etapa === e.chave))) }))
     .sort((a, b) => b.valores.reduce((x, y) => x + y, 0) - a.valores.reduce((x, y) => x + y, 0));
 
-  // no máximo dez pontos no gráfico: períodos longos são agrupados
-  const dias = Math.round((Date.parse(funil.hoje) - Date.parse(desde)) / 86400_000) + 1;
-  const tamanho = Math.max(1, Math.ceil(dias / 10));
+  // a evolução começa junto com a contagem; períodos longos são agrupados
+  const primeiro = inicio && inicio > desde ? inicio : desde;
+  const dias = Math.max(1, Math.round((Date.parse(funil.hoje) - Date.parse(primeiro)) / 86400_000) + 1);
+  const tamanho = Math.max(1, Math.ceil(dias / 30));
   const grupos = Array.from({ length: Math.ceil(dias / tamanho) }, (_, i) => {
     const fim = diaAntes(funil.hoje, i * tamanho);
     return { inicio: diaAntes(fim, tamanho - 1), fim };
   }).reverse();
-  const series = etapas.map((e, i) => ({
-    nome: e.nome,
-    cor: CORES[i % CORES.length]!,
-    data: grupos.map((g) => soma(filtradas.filter((l) => l.etapa === e.chave && l.dia >= g.inicio && l.dia <= g.fim))),
-  }));
+
+  const total = (chave: string) => totais.find((e) => e.chave === chave);
+  const visitas = total("visita");
+  const cliques = total("clique");
+  const contas = total("conta");
+  const assinaturas = total("assinatura");
+  const podiaCriar = Math.max(0, (cliques?.total ?? 0) - (clique?.jaTinham ?? 0));
+  // etapa maior que a anterior (conta criada fora do botão, por exemplo) não ganha porcentagem
+  const taxa = (v: number, de: number, frase: string) => (de && v <= de ? `${parte(v, de)} ${frase}` : "no período");
+  const resumo = [
+    visitas && { nome: "Visitas", valor: visitas.total, nota: `desde ${diaMes(primeiro)}` },
+    cliques && { nome: "Clicaram em entrar", valor: cliques.total, nota: taxa(cliques.total, visitas?.total ?? 0, "das visitas") },
+    contas && { nome: "Contas novas", valor: contas.total, nota: taxa(contas.total, podiaCriar, "de quem podia criar") },
+    assinaturas && { nome: "Assinaturas", valor: assinaturas.total, nota: taxa(assinaturas.total, contas?.total ?? 0, "das contas") },
+  ].filter((r) => r !== undefined);
+
+  const cor = corDe(sistema);
+  const comOrigem = porOrigem.filter((o) => !origem || o.origem === origem);
+  const maiorOrigem = Math.max(...comOrigem.map((o) => o.valores[0] ?? 0), 1);
 
   return (
     <>
@@ -109,49 +128,71 @@ export default function PaginaFunil() {
         </div>
       ) : (
         <>
-          <div className="abas" role="group" aria-label="Sistema">
-            {comDados.map((s) => (
-              <button key={s.slug} type="button" className="btn" aria-pressed={s.slug === sistema} onClick={() => setEscolhido(s.slug)}>
-                <i className="ponto" style={{ background: corDe(s.slug) }} />{s.nome}
-              </button>
+          <div className="funil-topo">
+            <div className="abas" role="group" aria-label="Sistema">
+              {comDados.map((s) => (
+                <button key={s.slug} type="button" className="btn" aria-pressed={s.slug === sistema} onClick={() => setEscolhido(s.slug)}>
+                  <i className="ponto" style={{ background: corDe(s.slug) }} />{s.nome}
+                </button>
+              ))}
+            </div>
+            {inicio && <p className="funil-nota">Contando desde {dataCurta(inicio)}.{desde <= inicio && periodo > 0 ? " Por enquanto os períodos mostram os mesmos dias." : ""}</p>}
+          </div>
+
+          <div className="kpis">
+            {resumo.map((r) => (
+              <div key={r.nome} className="card kpi">
+                <div className="label">{r.nome}</div>
+                <div className="value">{numero(r.valor)}</div>
+                <div className="delta">{r.nota}</div>
+              </div>
             ))}
           </div>
 
-          <div className="card funil">
-            <h3>Do primeiro acesso ao fim, no {nome}</h3>
-            {inicio && <p className="funil-desde">Contando desde {dataCurta(inicio)}.{desde <= inicio && periodo > 0 ? " Os períodos que começam antes disso mostram os mesmos dias." : ""}</p>}
-            <Forma etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))} ramos={clique && clique.cliques > 0 ? { ...clique, motivos: falhas } : undefined} />
-            {primeira && ultimaEtapa && totais.length > 1 && (
-              <p className="funil-resumo">De cada 100 em &quot;{primeira.nome}&quot;, {primeira.total ? ((ultimaEtapa.total / primeira.total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : 0} chegam em &quot;{ultimaEtapa.nome}&quot;.</p>
-            )}
-            {temClientes && <p className="funil-resumo">Contas de clientes criadas no período, fora deste funil: {numero(clientes)}.</p>}
+          <div className="card funil-card">
+            <h3>Funil do {nome}</h3>
+            <Forma cor={cor} etapas={totais} ramos={clique && clique.cliques > 0 ? { ...clique, motivos: falhas } : undefined} />
+            {temClientes && <p className="funil-nota">Contas de clientes criadas no período, fora deste funil: {numero(clientes)}.</p>}
             {inicio && anteriores.length > 0 && (
-              <p className="funil-resumo">Antes de {dataCurta(inicio)}, neste período e fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
+              <p className="funil-nota">Antes de {dataCurta(inicio)}, neste período e fora das porcentagens: {anteriores.map((e) => `${e.nome}: ${numero(e.total)}`).join("; ")}.</p>
             )}
           </div>
 
-          <div className="card" style={{ marginBottom: 14 }}>
-            <h3>Caminho de cada origem</h3>
+          <div className="card funil-card">
+            <h3>De onde vêm e até onde vão</h3>
             <Sankey
+              etapas={totais}
               jaTinham={clique?.jaTinham}
-              etapas={totais.map((e, i) => ({ ...e, cor: CORES[i % CORES.length]! }))}
-              origens={porOrigem.filter((o) => !origem || o.origem === origem).map((o) => ({ chave: o.origem, nome: nomeDaOrigem(o.origem).replace("Anúncio no Instagram ou Facebook", "Anúncio Meta"), total: o.valores[0] ?? 0 }))}
+              origens={comOrigem.map((o) => ({ chave: o.origem, nome: nomeCurto(o.origem), cor: corDaOrigem(o.origem), valores: o.valores }))}
             />
           </div>
 
-          <div className="card" style={{ marginBottom: 14 }}>
-            <h3>Ao longo do tempo</h3>
-            <LineChart unidade="n" labels={grupos.map((g) => diaMes(g.fim))} series={series} />
+          <div className="card funil-card">
+            <h3>Dia a dia</h3>
+            <div className="evolucoes">
+              {etapas.map((e) => (
+                <Evolucao
+                  key={`${sistema}-${e.chave}-${periodo}`}
+                  nome={e.nome}
+                  cor={cor}
+                  rotulos={grupos.map((g) => diaMes(g.fim))}
+                  valores={grupos.map((g) => soma(filtradas.filter((l) => l.etapa === e.chave && l.dia >= g.inicio && l.dia <= g.fim)))}
+                />
+              ))}
+            </div>
           </div>
 
-          <div className="card table-wrap origem" style={{ marginBottom: 14 }}>
+          <div className="card table-wrap origem funil-card">
             <h3>Por origem</h3>
             <table className="t">
               <thead><tr><th>Origem</th>{etapas.map((e) => <th key={e.chave} className="num">{e.nome}</th>)}<th className="num">Do início ao fim</th></tr></thead>
               <tbody>
-                {porOrigem.map((o) => (
+                {comOrigem.map((o) => (
                   <tr key={o.origem}>
-                    <td>{nomeDaOrigem(o.origem)}</td>
+                    <td>
+                      <i className="ponto" style={{ background: corDaOrigem(o.origem) }} />{nomeDaOrigem(o.origem)}
+                      <span className="origem-barra"><i style={{ width: `${((o.valores[0] ?? 0) / maiorOrigem) * 100}%`, background: corDaOrigem(o.origem) }} /></span>
+                    </td>
                     {o.valores.map((v, i) => <td key={etapas[i]!.chave} className="num">{numero(v)}</td>)}
                     <td className="num"><strong>{parte(o.valores.at(-1) ?? 0, o.valores[0] ?? 0)}</strong></td>
                   </tr>
@@ -163,8 +204,9 @@ export default function PaginaFunil() {
       )}
 
       <Fonte itens={[
-        ["Contagens", "Cada sistema soma por dia, etapa e origem. Sem IP nem dado de pessoa. No Agenndo, quem recusa cookies não entra na contagem, então as visitas dele saem menores que o real."],
+        ["Contagens", "Cada sistema soma por dia, etapa e origem. Sem IP nem dado de pessoa. No Agenndo, quem recusa cookies entra nas somas, mas a conta criada não guarda a origem e aparece como sem registro."],
         ["Percentuais", "Comparam totais do período, desde o primeiro dia com visitas contadas. No clique o funil se divide: quem já tinha conta e entrou termina ali e não conta nas etapas seguintes. Quem visitou num dia e assinou em outro conta em cada data, então em períodos curtos a conta é aproximada."],
+        ["Limites", "Contas e assinaturas vêm do banco e podem passar dos cliques (há telas que criam conta sem o botão). No Catallogo, visita é só a página inicial. Quando uma etapa fica maior que a anterior, a porcentagem não aparece."],
         ["Origem", "Vem do endereço de onde a pessoa chegou e dos parâmetros do link. Contas antigas aparecem como sem registro."],
         ["Aviso de login", "Aparece em todo o painel quando, entre ontem e hoje, há 10 ou mais cliques em entrar e menos de 30% viram entrada."],
       ]} />

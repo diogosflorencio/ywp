@@ -1,57 +1,77 @@
 "use client";
-// Os dois desenhos do funil: o funil em si e o caminho das pessoas (Sankey), da origem até o fim.
+// Desenhos da tela do funil: o funil com as saídas, o caminho de cada origem (Sankey) e a evolução.
 import { Fragment, useState } from "react";
 import { pct } from "@/lib/format";
 
-export type EtapaTotal = { chave: string; nome: string; total: number; cor: string };
-export type OrigemTotal = { chave: string; nome: string; total: number };
-
-const numero = (v: number) => v.toLocaleString("pt-BR");
-const parte = (v: number, de: number) => (de ? pct(v / de, v / de < 0.1 ? 1 : 0) : "-");
-
+export type EtapaTotal = { chave: string; nome: string; total: number };
+/** Uma origem com o total dela em cada etapa, na mesma ordem das etapas. */
+export type OrigemValores = { chave: string; nome: string; cor: string; valores: number[] };
 /** A divisão no clique: um ramo termina em quem já tinha conta, outro em quem não entrou. */
 export type Ramos = { jaTinham: number; clientes: number; naoEntrou: number; motivos: [string, number][] };
 
-/** Faixas centralizadas, na largura de cada etapa, ligadas uma à outra. */
-export function Funil({ etapas, ramos }: { etapas: EtapaTotal[]; ramos?: Ramos }) {
+export const numero = (v: number) => v.toLocaleString("pt-BR");
+export const parte = (v: number, de: number) => (de ? pct(v / de, v / de < 0.1 ? 1 : 0) : "-");
+
+/** Uma faixa por etapa. O que sai do caminho aparece dos lados, entre uma etapa e a outra. */
+export function Funil({ etapas, ramos, cor }: { etapas: EtapaTotal[]; ramos?: Ramos; cor: string }) {
   const topo = Math.max(...etapas.map((e) => e.total), 1);
-  const largura = (v: number) => (v ? Math.max(1.5, (v / topo) * 100) : 0.4);
+  // largura mínima para o número caber dentro; quem manda na leitura é o número
+  const largura = (v: number) => 18 + 82 * (v / topo);
   return (
-    <ol className="funil-forma">
+    <ol className="funil">
       {etapas.map((e, i) => {
-        const anterior = etapas[i - 1];
-        // depois da divisão, a conta nova é medida sobre quem podia criar uma
-        const divide = Boolean(ramos) && e.chave === "clique";
-        const base = ramos && e.chave === "conta" ? Math.max(0, (anterior?.total ?? 0) - ramos.jaTinham) : anterior?.total ?? 0;
         const seguinte = etapas[i + 1];
+        const anterior = etapas[i - 1];
+        const divide = Boolean(ramos) && e.chave === "clique" && seguinte?.chave === "conta";
+        const depoisDaDivisao = Boolean(ramos) && e.chave === "conta" && anterior?.chave === "clique";
+        const base = depoisDaDivisao ? Math.max(0, anterior!.total - ramos!.jaTinham) : (anterior?.total ?? 0);
+        const pararam = seguinte ? Math.max(0, e.total - seguinte.total) : 0;
         const a = (100 - largura(e.total)) / 2;
         const b = seguinte ? (100 - largura(seguinte.total)) / 2 : 0;
         return (
           <Fragment key={e.chave}>
-          <li>
-            <span className="funil-nome">{e.nome}</span>
-            <span className="funil-faixa"><i style={{ width: `${largura(e.total)}%`, background: e.cor }} /></span>
-            <span className="funil-valor">
-              <strong>{numero(e.total)}</strong>
-              {i > 0 && <small><span>{parte(e.total, base)} {ramos && e.chave === "conta" ? "de quem podia criar" : "da anterior"}</span> <span>{parte(e.total, etapas[0]!.total)} do início</span></small>}
-            </span>
-            {seguinte && !divide && <span className="funil-ligacao" aria-hidden="true" style={{ background: e.cor, clipPath: `polygon(${a}% 0, ${100 - a}% 0, ${100 - b}% 100%, ${b}% 100%)` }} />}
-          </li>
-          {divide && ramos && (
-            <li className="funil-divisao">
-              <div className="ramo ramo-lado">
-                <span>Já tinha conta e entrou</span>
-                <strong>{numero(ramos.jaTinham)}</strong>
-                <small>Termina aqui.{ramos.clientes > 0 ? ` ${numero(ramos.clientes)} como cliente.` : ""}</small>
-              </div>
-              <div className="ramo-tronco" aria-hidden="true"><i style={{ background: seguinte?.cor }} /></div>
-              <div className="ramo ramo-fora">
-                <span>Não entrou</span>
-                <strong>{numero(ramos.naoEntrou)}</strong>
-                <small>{ramos.motivos.length ? ramos.motivos.map(([m, v]) => `${m}: ${numero(v)}`).join("; ") : "Sem falha registrada."}</small>
-              </div>
+            <li className="funil-etapa">
+              <span className="funil-nome">{e.nome}</span>
+              <span className="funil-faixa">
+                <span className={e.total ? "funil-bloco" : "funil-bloco vazio"} style={{ width: `${largura(e.total)}%`, ...(e.total ? { background: cor } : {}) }}>
+                  {numero(e.total)}
+                </span>
+              </span>
+              <span className="funil-taxa">
+                {i > 0 && base > 0 && e.total <= base && (
+                  <>
+                    <strong>{parte(e.total, base)}</strong> {depoisDaDivisao ? "de quem podia criar" : "da etapa anterior"}
+                  </>
+                )}
+              </span>
             </li>
-          )}
+            {seguinte && (
+              <li className={divide ? "funil-passagem divide" : "funil-passagem"}>
+                <span className="funil-lado">
+                  {divide && (
+                    <span className="funil-saida conta-antiga">
+                      <strong>{numero(ramos!.jaTinham)}</strong> já {ramos!.jaTinham === 1 ? "tinha" : "tinham"} conta e {ramos!.jaTinham === 1 ? "entrou" : "entraram"}
+                      {ramos!.clientes > 0 && <small>{numero(ramos!.clientes)} como cliente</small>}
+                    </span>
+                  )}
+                </span>
+                <span className="funil-ligacao" aria-hidden="true" style={{ background: cor, clipPath: `polygon(${a}% 0, ${100 - a}% 0, ${100 - b}% 100%, ${b}% 100%)` }} />
+                <span className="funil-lado">
+                  {divide ? (
+                    <span className="funil-saida">
+                      <strong>{numero(ramos!.naoEntrou)}</strong> não {ramos!.naoEntrou === 1 ? "entrou" : "entraram"}
+                      {ramos!.motivos.map(([m, v]) => <small key={m}>{m}: {numero(v)}</small>)}
+                    </span>
+                  ) : (
+                    pararam > 0 && (
+                      <span className="funil-saida">
+                        <strong>{numero(pararam)}</strong> {pararam === 1 ? "parou" : "pararam"} aqui
+                      </span>
+                    )
+                  )}
+                </span>
+              </li>
+            )}
           </Fragment>
         );
       })}
@@ -59,10 +79,7 @@ export function Funil({ etapas, ramos }: { etapas: EtapaTotal[]; ramos?: Ramos }
   );
 }
 
-const LADO = "#f59ad0";
-
-type No = { x: number; y: number; h: number };
-type Ligacao = { chave: string; de: string; para: string; valor: number; base: number; x0: number; y0: number; x1: number; y1: number; h: number; cor: string };
+type Ligacao = { chave: string; texto: string; valor: number; x0: number; y0: number; x1: number; y1: number; h: number; cor: string; forca: number };
 
 const fita = ({ x0, y0, x1, y1, h }: Ligacao) => {
   const m = (x0 + x1) / 2;
@@ -81,82 +98,96 @@ function emLinhas(nome: string, limite = 17): string[] {
   return linhas.length > 2 ? [linhas[0]!, `${linhas[1]!.slice(0, limite - 1)}…`] : linhas;
 }
 
-export function Sankey({ origens, etapas, jaTinham = 0 }: { origens: OrigemTotal[]; etapas: EtapaTotal[]; jaTinham?: number }) {
+const NEUTRO = "var(--text-muted)";
+
+/** Cada origem tem a sua cor do começo ao fim. O que sai do caminho desce em cinza. */
+export function Sankey({ etapas, origens, jaTinham = 0 }: { etapas: EtapaTotal[]; origens: OrigemValores[]; jaTinham?: number }) {
   const [lida, setLida] = useState<Ligacao | null>(null);
   if (!etapas[0]?.total) return <p style={{ color: "var(--text-muted)" }}>Ainda não há visitas contadas neste período.</p>;
 
-  const passo = 148, larg = 12, esquerda = 150, topo = 48, vaoOrigem = 12, vaoPerda = 40;
+  const passo = 132, larg = 10, esquerda = 130, topo = 46, vao = 14;
+  const com = origens.filter((o) => o.valores[0]! > 0);
   // quem já tinha conta sai do clique para um ramo próprio, não é perda
-  const doLado = etapas.map((_, i) => (etapas[i - 1]?.chave === "clique" ? Math.min(jaTinham, etapas[i - 1]!.total) : 0));
-  const perdas = etapas.map((e, i) => (i ? Math.max(0, etapas[i - 1]!.total - e.total - doLado[i]!) : 0));
-  const embaixo = etapas.map((_, i) => doLado[i]! + perdas[i]!);
-  const comOrigem = origens.filter((o) => o.total > 0);
-  const maiorEtapa = Math.max(...etapas.map((e) => e.total));
-  const k = 280 / Math.max(maiorEtapa + Math.max(...embaixo), comOrigem.reduce((a, o) => a + o.total, 0));
-  const altura = (v: number) => (v ? Math.max(2, v * k) : 0);
-  const base = topo + altura(maiorEtapa) + vaoPerda;
+  const lado = etapas.map((_, i) => (etapas[i - 1]?.chave === "clique" ? Math.min(jaTinham, etapas[i - 1]!.total) : 0));
+  const perdas = etapas.map((e, i) => (i ? Math.max(0, etapas[i - 1]!.total - e.total - lado[i]!) : 0));
+  const maior = Math.max(...etapas.map((e) => e.total));
+  const k = 230 / Math.max(maior + Math.max(...etapas.map((_, i) => lado[i]! + perdas[i]!)), 1);
+  const altura = (v: number) => (v ? Math.max(3, v * k) : 0);
+  const x = (i: number) => esquerda + passo * i + 40;
+  const base = topo + altura(maior) + 36;
+  const yPerda = (i: number) => base + (lado[i] ? altura(lado[i]!) + 34 : 0);
 
-  const nos: No[] = etapas.map((e, i) => ({ x: esquerda + passo * (i + 1) - 40, y: topo, h: altura(e.total) }));
-  let y = topo;
-  const fontes = comOrigem.map((o) => {
-    const no = { ...o, x: esquerda - larg, y, h: altura(o.total) };
-    y += Math.max(no.h, 26) + vaoOrigem;
+  const ligacoes: Ligacao[] = [];
+  let yOrigem = topo;
+  let chegada = topo;
+  const fontes = com.map((o) => {
+    const h = altura(o.valores[0]!);
+    const no = { ...o, y: yOrigem, h };
+    ligacoes.push({ chave: `o-${o.chave}`, texto: `${o.nome}: ${etapas[0]!.nome}`, valor: o.valores[0]!, x0: esquerda + larg, y0: yOrigem, x1: x(0), y1: chegada, h, cor: o.cor, forca: 0.55 });
+    yOrigem += Math.max(h, 28) + vao;
+    chegada += h;
     return no;
   });
 
-  const ligacoes: Ligacao[] = [];
-  let chegada = nos[0]!.y;
-  for (const f of fontes) {
-    ligacoes.push({ chave: `o-${f.chave}`, de: f.nome, para: etapas[0]!.nome, valor: f.total, base: etapas[0]!.total, x0: f.x + larg, y0: f.y, x1: nos[0]!.x, y1: chegada, h: f.h, cor: etapas[0]!.cor });
-    chegada += f.h;
-  }
   etapas.slice(1).forEach((e, j) => {
-    const de = etapas[j]!, a = nos[j]!, b = nos[j + 1]!;
-    const lado = doLado[j + 1]!;
-    const seguiu = Math.min(de.total - lado, e.total);
-    ligacoes.push({ chave: `s-${e.chave}`, de: de.nome, para: e.nome, valor: seguiu, base: de.total, x0: a.x + larg, y0: a.y, x1: b.x, y1: b.y, h: altura(seguiu), cor: de.cor });
-    if (lado) ligacoes.push({ chave: "ja-tinham", de: de.nome, para: "já tinham conta", valor: lado, base: de.total, x0: a.x + larg, y0: a.y + altura(seguiu), x1: b.x, y1: base, h: altura(lado), cor: LADO });
-    if (perdas[j + 1]) ligacoes.push({ chave: `p-${e.chave}`, de: de.nome, para: "quem parou", valor: perdas[j + 1]!, base: de.total, x0: a.x + larg, y0: a.y + altura(seguiu) + altura(lado), x1: b.x, y1: base + (lado ? altura(lado) + 30 : 0), h: altura(perdas[j + 1]!), cor: "var(--text-muted)" });
+    const i = j + 1;
+    const de = etapas[j]!;
+    let saida = topo;
+    let entrada = topo;
+    let restante = Math.max(0, Math.min(de.total - lado[i]!, e.total));
+    for (const o of com) {
+      const segue = Math.min(o.valores[j]!, o.valores[i]!, restante);
+      if (!segue) continue;
+      restante -= segue;
+      const h = altura(segue);
+      ligacoes.push({ chave: `${o.chave}-${e.chave}`, texto: `${o.nome}: de ${de.nome} para ${e.nome}`, valor: segue, x0: x(j) + larg, y0: saida, x1: x(i), y1: entrada, h, cor: o.cor, forca: 0.55 });
+      saida += h;
+      entrada += h;
+    }
+    if (lado[i]) {
+      ligacoes.push({ chave: "ja-tinham", texto: "Já tinham conta e entraram", valor: lado[i]!, x0: x(j) + larg, y0: saida, x1: x(i), y1: base, h: altura(lado[i]!), cor: NEUTRO, forca: 0.45 });
+      saida += altura(lado[i]!);
+    }
+    if (perdas[i]) ligacoes.push({ chave: `p-${e.chave}`, texto: `${lado[i] ? "Não entraram" : `Pararam em ${de.nome}`}`, valor: perdas[i]!, x0: x(j) + larg, y0: saida, x1: x(i), y1: yPerda(i), h: altura(perdas[i]!), cor: NEUTRO, forca: 0.18 });
   });
 
-  const w = nos.at(-1)!.x + 100;
-  const h = Math.max(y, base + Math.max(...etapas.map((_, i) => altura(doLado[i]!) + (doLado[i] ? 30 : 0) + altura(perdas[i]!))) + 24);
+  const w = x(etapas.length - 1) + 90;
+  const h = Math.max(yOrigem, ...etapas.map((_, i) => yPerda(i) + altura(perdas[i]!) + 24));
 
   return (
     <>
       <div className="sankey">
-        <svg className="chart" viewBox={`0 0 ${w} ${h}`} width="100%" style={{ minWidth: Math.min(w, 760) }} role="img" aria-label={`Caminho das pessoas: ${etapas.map((e) => `${e.nome} ${numero(e.total)}`).join(", ")}.`}>
+        <svg className="chart sankey-desenho" viewBox={`0 0 ${w} ${h}`} width="100%" style={{ minWidth: Math.min(w, 760) }} role="img" aria-label={`Caminho das pessoas: ${etapas.map((e) => `${e.nome} ${numero(e.total)}`).join(", ")}.`}>
           {ligacoes.map((l) => (
-            <path key={l.chave} d={fita(l)} fill={l.cor} opacity={lida ? (lida.chave === l.chave ? 0.75 : 0.14) : l.para === "quem parou" ? 0.18 : 0.38} tabIndex={0}
+            <path key={l.chave} d={fita(l)} fill={l.cor} opacity={lida ? (lida.chave === l.chave ? 0.9 : 0.12) : l.forca} tabIndex={0}
               onPointerEnter={() => setLida(l)} onPointerLeave={() => setLida(null)} onFocus={() => setLida(l)} onBlur={() => setLida(null)}>
-              <title>{`${l.de} para ${l.para}: ${numero(l.valor)}`}</title>
+              <title>{`${l.texto}: ${numero(l.valor)}`}</title>
             </path>
           ))}
           {fontes.map((f) => (
             <g key={f.chave}>
-              <rect x={f.x} y={f.y} width={larg} height={f.h} rx="2" fill="var(--text-muted)" />
-              <text x={f.x - 8} y={f.y + 10} textAnchor="end">{f.nome}</text>
-              <text className="valor" x={f.x - 8} y={f.y + 25} textAnchor="end">{numero(f.total)}</text>
+              <rect x={esquerda} y={f.y} width={larg} height={f.h} rx="2" fill={f.cor} />
+              <text x={esquerda - 8} y={f.y + 9} textAnchor="end">{f.nome}</text>
+              <text className="valor" x={esquerda - 8} y={f.y + 24} textAnchor="end">{numero(f.valores[0]!)}</text>
             </g>
           ))}
           {etapas.map((e, i) => {
-            const no = nos[i]!;
             const linhas = emLinhas(e.nome);
             return (
               <g key={e.chave}>
-                <rect x={no.x} y={no.y} width={larg} height={no.h || 2} rx="2" fill={e.cor} />
-                {linhas.map((t, j) => <text key={j} x={no.x + larg / 2} y={no.y - 22 - (linhas.length - 1 - j) * 13} textAnchor="middle">{t}</text>)}
-                <text className="valor" x={no.x + larg / 2} y={no.y - 7} textAnchor="middle">{numero(e.total)}</text>
-                {doLado[i]! > 0 && (
+                <rect x={x(i)} y={topo} width={larg} height={altura(e.total) || 2} rx="2" fill="var(--text)" opacity={e.total ? 0.85 : 0.3} />
+                {linhas.map((t, j) => <text key={j} x={x(i) + larg / 2} y={topo - 21 - (linhas.length - 1 - j) * 13} textAnchor="middle">{t}</text>)}
+                <text className="valor" x={x(i) + larg / 2} y={topo - 7} textAnchor="middle">{numero(e.total)}</text>
+                {lado[i]! > 0 && (
                   <>
-                    <rect x={no.x} y={base} width={larg} height={altura(doLado[i]!)} rx="2" fill={LADO} />
-                    <text x={no.x + larg / 2} y={base + altura(doLado[i]!) + 15} textAnchor="middle">{numero(doLado[i]!)} já tinham conta</text>
+                    <rect x={x(i)} y={base} width={larg} height={altura(lado[i]!)} rx="2" fill={NEUTRO} />
+                    <text x={x(i) + larg / 2} y={base + altura(lado[i]!) + 15} textAnchor="middle">{numero(lado[i]!)} já {lado[i] === 1 ? "tinha" : "tinham"} conta</text>
                   </>
                 )}
                 {perdas[i]! > 0 && (
                   <>
-                    <rect x={no.x} y={base + (doLado[i] ? altura(doLado[i]!) + 30 : 0)} width={larg} height={altura(perdas[i]!)} rx="2" fill="var(--text-muted)" />
-                    <text x={no.x + larg / 2} y={base + (doLado[i] ? altura(doLado[i]!) + 30 : 0) + altura(perdas[i]!) + 15} textAnchor="middle">{numero(perdas[i]!)} {doLado[i] ? "não entraram" : "pararam"}</text>
+                    <rect x={x(i)} y={yPerda(i)} width={larg} height={altura(perdas[i]!)} rx="2" fill={NEUTRO} />
+                    <text x={x(i) + larg / 2} y={yPerda(i) + altura(perdas[i]!) + 15} textAnchor="middle">{numero(perdas[i]!)} {lado[i] ? "não entraram" : "pararam"}</text>
                   </>
                 )}
               </g>
@@ -164,9 +195,37 @@ export function Sankey({ origens, etapas, jaTinham = 0 }: { origens: OrigemTotal
           })}
         </svg>
       </div>
-      <p className="funil-resumo" role="status">
-        {lida ? `${lida.de} para ${lida.para}: ${numero(lida.valor)} (${parte(lida.valor, lida.base)})` : "Passe o mouse ou toque em uma faixa para ler o número."}
-      </p>
+      <p className="funil-nota" role="status">{lida ? `${lida.texto}: ${numero(lida.valor)}` : "Passe o mouse ou toque em uma faixa para ler o número."}</p>
+      <ul className="funil-legenda">
+        {com.map((o) => <li key={o.chave}><i style={{ background: o.cor }} />{o.nome}</li>)}
+      </ul>
     </>
+  );
+}
+
+/** Uma série por quadro, cada um na sua escala, para os números pequenos não sumirem. */
+export function Evolucao({ nome, cor, rotulos, valores }: { nome: string; cor: string; rotulos: string[]; valores: number[] }) {
+  const [i, setI] = useState<number | null>(null);
+  const max = Math.max(...valores, 1);
+  const total = valores.reduce((a, v) => a + v, 0);
+  return (
+    <figure className="evolucao">
+      <figcaption>
+        <span>{nome}</span>
+        <strong>{numero(i === null ? total : valores[i]!)}</strong>
+        <small>{i === null ? "no período" : rotulos[i]}</small>
+      </figcaption>
+      <div className="evolucao-barras" onPointerLeave={() => setI(null)}>
+        {valores.map((v, j) => (
+          <button key={rotulos[j]} type="button" aria-label={`${rotulos[j]}: ${numero(v)}`} onPointerEnter={() => setI(j)} onFocus={() => setI(j)} onBlur={() => setI(null)} onClick={() => setI(j)}>
+            <i style={{ height: `${(v / max) * 100}%`, background: cor, opacity: i === null || i === j ? 1 : 0.4 }} />
+          </button>
+        ))}
+      </div>
+      <div className="evolucao-eixo">
+        <span>{rotulos[0]}</span>
+        {rotulos.length > 1 && <span>{rotulos.at(-1)}</span>}
+      </div>
+    </figure>
   );
 }

@@ -679,41 +679,70 @@ button.nova-coluna:hover { color: var(--text); border-color: var(--accent); }
 
 /* funil */
 .filtros, .abas { display: flex; flex-wrap: wrap; gap: 12px; }
-.abas { margin-bottom: 14px; gap: 8px; }
-.funil { margin-bottom: 14px; }
-.funil-forma { list-style: none; margin: 0; padding: 0; }
-.funil-forma li { display: grid; grid-template-columns: 180px minmax(0, 1fr) 210px; column-gap: 16px; }
-.funil-nome, .funil-valor { align-self: center; }
-.funil-faixa { display: flex; justify-content: center; height: 46px; }
-.funil-faixa i { display: block; height: 100%; }
-.funil-valor strong { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
-.funil-valor small { color: var(--text-muted); font-size: 12px; }
-.funil-valor small span:first-child::after { content: ","; }
-.funil-ligacao { grid-column: 2; height: 14px; opacity: .45; }
-.funil-forma li.funil-divisao { align-items: stretch; margin: 2px 0; }
-.ramo { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg-sunken); display: grid; gap: 2px; align-content: center; }
-.ramo span { font-size: 13px; font-weight: 600; }
-.ramo strong { font-size: 19px; font-variant-numeric: tabular-nums; }
-.ramo small { color: var(--text-muted); font-size: 12px; }
-.ramo-lado { border-color: #f59ad0; }
-.ramo-tronco { position: relative; min-height: 84px; }
-.ramo-tronco::before { content: ""; position: absolute; left: -16px; right: -16px; top: 50%; border-top: 2px solid var(--border); }
-.ramo-tronco i { position: absolute; top: 0; bottom: 0; left: 50%; width: 6px; margin-left: -3px; opacity: .7; }
+.abas { gap: 8px; }
+.notice a { color: inherit; font-weight: 600; }
+.funil-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.funil-card { margin-bottom: 14px; }
+.funil-nota { color: var(--text-muted); font-size: 13px; margin-top: 12px; }
+.funil-topo .funil-nota { margin: 0; }
+@media (min-width: 1000px) { .funil-topo + .kpis { grid-template-columns: repeat(4, 1fr); } }
+
+.funil { list-style: none; margin: 0; padding: 0; }
+.funil li { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2.4fr) minmax(170px, 1fr); column-gap: 18px; align-items: center; }
+.funil-nome { font-weight: 600; text-align: right; line-height: 1.3; }
+.funil-faixa { display: flex; justify-content: center; }
+.funil-bloco { display: grid; place-items: center; height: 48px; border-radius: 8px; color: #121218; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.funil-bloco.vazio { color: var(--text); border: 1px dashed var(--border); }
+.funil-taxa { color: var(--text-muted); font-size: 13px; }
+.funil-taxa strong { color: var(--text); font-size: 17px; }
+.funil .funil-passagem { align-items: stretch; min-height: 34px; }
+.funil-ligacao { display: block; opacity: .22; margin: 2px 0; }
+.funil-lado { display: flex; align-items: center; font-size: 13px; color: var(--text-muted); padding: 4px 0; }
+.funil-lado:first-child { justify-content: flex-end; text-align: right; }
+.funil-saida strong { color: var(--text); font-size: 15px; }
+.funil-saida small { display: block; font-size: 12px; }
+.funil-passagem.divide .funil-saida { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-sunken); padding: 8px 12px; }
+
 .sankey { overflow-x: auto; }
 .sankey path { transition: opacity .15s; cursor: pointer; }
+.chart.sankey-desenho text { font-size: 13.5px; }
 .sankey path:focus-visible { outline: 1px solid var(--accent); }
-.funil-resumo { color: var(--text-muted); font-size: 13px; }
-.funil-resumo { margin-top: 14px; }
-.funil-desde { color: var(--text-muted); font-size: 13px; margin: -6px 0 14px; }
-.notice a { color: inherit; font-weight: 600; }
+.funil-legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; color: var(--text-muted); }
+.funil-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+.evolucoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 22px; }
+.evolucao { margin: 0; }
+.evolucao figcaption { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; }
+.evolucao figcaption span { grid-column: 1 / -1; font-size: 13px; color: var(--text-muted); }
+.evolucao figcaption strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.evolucao figcaption small { color: var(--text-muted); font-size: 12px; }
+.evolucao-barras { display: flex; gap: 2px; height: 64px; margin-top: 8px; border-bottom: 1px solid var(--border); }
+.evolucao-barras button { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; padding: 0; border: 0; background: none; cursor: pointer; }
+.evolucao-barras i { display: block; width: 100%; border-radius: 3px 3px 0 0; }
+.evolucao-eixo { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
 .origem table.t { white-space: normal; }
 .origem table.t th { vertical-align: bottom; }
-@media (max-width: 700px) {
-  .funil-forma li { grid-template-columns: minmax(0, 1fr) auto; }
-  .funil-valor { text-align: right; }
-  .funil-valor small span { display: block; }
-  .funil-faixa, .funil-ligacao { grid-column: 1 / -1; order: 3; }
-  .funil-faixa { height: 26px; margin-top: 6px; }
-  .funil-forma li.funil-divisao { grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
-  .ramo-tronco { display: none; }
+.origem-barra { display: block; height: 4px; margin-top: 6px; width: 120px; background: var(--bg-sunken); border-radius: 2px; }
+.origem-barra i { display: block; height: 100%; border-radius: 2px; }
+
+@media (max-width: 800px) {
+  .funil li { grid-template-columns: 1fr 1fr; }
+  .funil-nome { grid-column: 1; text-align: left; }
+  .funil-taxa { grid-column: 2; grid-row: 1; text-align: right; }
+  .funil-faixa { grid-column: 1 / -1; margin-top: 4px; }
+  .funil-bloco { height: 36px; font-size: 16px; }
+  .funil-ligacao { display: none; }
+  .funil .funil-passagem { min-height: 14px; column-gap: 8px; }
+  .funil-lado:first-child { justify-content: flex-start; text-align: left; }
+  .funil-lado:last-child { justify-content: flex-end; text-align: right; }
+  .funil-passagem.divide { margin: 8px 0; }
+  .funil-passagem.divide .funil-saida { width: 100%; text-align: left; }
+}
+
+/* no celular os cards com valores em reais ocupam a linha toda, para nada cortar */
+.app .conta dd { white-space: nowrap; }
+@media (max-width: 560px) {
+  .app .kpis { grid-template-columns: minmax(0, 1fr); }
+  .app .funil-topo + .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

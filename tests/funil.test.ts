@@ -56,7 +56,13 @@ describe("funil", () => {
     const linhas = [linha("conta", 9, "2027-01-01"), linha("clique", 5), linha("entrou", 4), linha("conta", 1), linha("acesso_cliente", 2)];
     expect(depoisDoClique(linhas, linhas)).toMatchObject({ cliques: 5, criaram: 1, jaTinham: 3, clientes: 2, naoEntrou: 1 });
     const semEntrada = [linha("clique", 2), linha("conta", 1)];
-    expect(depoisDoClique(semEntrada, semEntrada)).toMatchObject({ jaTinham: 0, naoEntrou: 1 });
+    expect(depoisDoClique(semEntrada, semEntrada)).toMatchObject({ jaTinham: 0, criaram: 0, naoEntrou: 2 });
+    // mais contas no banco do que cliques: não vira número negativo nem passa de quem entrou
+    const sobrando = [linha("clique", 6), linha("entrou", 5), linha("conta", 8)];
+    expect(depoisDoClique(sobrando, sobrando)).toMatchObject({ jaTinham: 0, criaram: 5, naoEntrou: 1 });
+    // com o acesso marcado, ele vale mesmo com muitas contas no banco
+    const marcado = [linha("clique", 6), linha("entrou", 5), linha("conta", 8), linha("acesso", 2)];
+    expect(depoisDoClique(marcado, marcado)).toMatchObject({ jaTinham: 2, criaram: 3, naoEntrou: 1 });
     expect(depoisDoClique([], [])).toBeNull();
   });
 
